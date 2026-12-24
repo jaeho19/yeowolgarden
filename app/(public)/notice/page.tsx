@@ -1,11 +1,10 @@
 import type { Metadata } from 'next'
 import { desc, eq } from 'drizzle-orm'
-import { format } from 'date-fns'
-import { ko } from 'date-fns/locale'
 import ReactMarkdown from 'react-markdown'
 import { db } from '@/lib/db'
 import { announcements } from '@/db/schema'
 import { LinkButton } from '@/components/public/LinkButton'
+import { formatFullDateKo } from '@/lib/season-calendar'
 
 export const metadata: Metadata = {
   title: '공지사항',
@@ -87,7 +86,7 @@ export default async function NoticePage() {
                       dateTime={a.createdAt.toISOString()}
                       className="text-xs text-muted-foreground"
                     >
-                      {format(a.createdAt, 'yyyy-MM-dd (E)', { locale: ko })}
+                      {formatFullDateKo(a.createdAt)}
                     </time>
                   </div>
 
