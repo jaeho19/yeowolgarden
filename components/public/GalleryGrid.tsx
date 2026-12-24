@@ -1,13 +1,19 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import Image from 'next/image'
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 
-export interface GalleryItem {
-  src: string
-  alt: string
-  caption?: string
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import type { FarmPhoto } from '@/lib/photos'
+import { cn } from '@/lib/utils'
+
+export interface GalleryItem extends FarmPhoto {
+  caption: string
+  /** 차지하는 칸 */
+  className?: string
+  /** 보이는 비율 */
+  ratio: string
 }
 
 interface GalleryGridProps {
@@ -15,8 +21,8 @@ interface GalleryGridProps {
 }
 
 /**
- * 갤러리 그리드 + lightbox 다이얼로그.
- * - 그리드 썸네일 클릭 → 풀스크린 다이얼로그
+ * 갤러리 사진과 크게 보기 창. 사진마다 크기가 다르고 설명은 사진 아래에 늘 보인다.
+ * - 사진을 누르면 크게 보기 창이 열린다
  * - 좌우 화살표 키 / 버튼으로 이전·다음 이미지
  * - ESC 또는 바깥 클릭으로 닫기 (shadcn Dialog 기본)
  */
@@ -51,29 +57,28 @@ export function GalleryGrid({ items }: GalleryGridProps) {
 
   return (
     <>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-5 sm:gap-y-9 lg:grid-cols-12">
         {items.map((item, i) => (
-          <li key={item.src}>
+          <li key={item.src} className={cn('flex flex-col', item.className)}>
             <button
               type="button"
               onClick={() => setActiveIndex(i)}
-              className="group relative block aspect-square w-full overflow-hidden rounded-xl bg-muted shadow-sm transition hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+              className={cn(
+                'relative block w-full overflow-hidden rounded-md bg-brand-100 transition-opacity duration-200 hover:opacity-92 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-brand-500 lg:min-h-0 lg:flex-1',
+                item.ratio
+              )}
               aria-label={`${item.alt} 크게 보기`}
             >
               <Image
                 src={item.src}
-                alt={item.alt}
+                alt=""
                 fill
-                sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                className="object-cover transition group-hover:scale-105"
-                loading={i < 4 ? 'eager' : 'lazy'}
+                sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 800px"
+                className="object-cover"
+                loading={i < 2 ? 'eager' : 'lazy'}
               />
-              {item.caption && (
-                <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent p-3 text-left text-xs font-medium text-white opacity-0 transition group-hover:opacity-100">
-                  {item.caption}
-                </span>
-              )}
             </button>
+            <p className="mt-2.5 text-base text-foreground">{item.caption}</p>
           </li>
         ))}
       </ul>
@@ -86,7 +91,7 @@ export function GalleryGrid({ items }: GalleryGridProps) {
       >
         <DialogContent
           showCloseButton
-          className="w-[min(96vw,1100px)] max-w-none border-none bg-black/95 p-0 text-white sm:rounded-xl"
+          className="w-[min(96vw,1100px)] max-w-none border-none bg-[oklch(0.17_0.01_100)] p-0 text-white ring-0 sm:max-w-none sm:rounded-xl"
         >
           <DialogTitle className="sr-only">
             {active?.alt ?? '갤러리 이미지'}
@@ -100,36 +105,32 @@ export function GalleryGrid({ items }: GalleryGridProps) {
                   alt={active.alt}
                   fill
                   sizes="100vw"
+                  quality={85}
                   className="object-contain"
-                  priority
                 />
               </div>
 
-              {active.caption && (
-                <p className="px-6 pb-5 pt-3 text-center text-sm text-white/90">
-                  {active.caption}
-                </p>
-              )}
+              <p className="px-6 pb-5 pt-3 text-center text-base text-white">{active.caption}</p>
 
               {/* 좌우 이동 버튼 */}
               <button
                 type="button"
                 onClick={prev}
-                className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-white/10 p-3 text-white backdrop-blur hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                className="absolute left-2 top-1/2 inline-flex size-12 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white hover:bg-black/75 focus-visible:outline-3 focus-visible:outline-white"
                 aria-label="이전 이미지"
               >
-                ←
+                <ChevronLeft aria-hidden className="size-6" strokeWidth={1.75} />
               </button>
               <button
                 type="button"
                 onClick={next}
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-white/10 p-3 text-white backdrop-blur hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                className="absolute right-2 top-1/2 inline-flex size-12 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white hover:bg-black/75 focus-visible:outline-3 focus-visible:outline-white"
                 aria-label="다음 이미지"
               >
-                →
+                <ChevronRight aria-hidden className="size-6" strokeWidth={1.75} />
               </button>
 
-              <p className="absolute left-1/2 top-3 -translate-x-1/2 rounded-full bg-black/50 px-3 py-1 text-xs text-white/90">
+              <p className="absolute left-1/2 top-3 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-xs tabular-nums text-white">
                 {(activeIndex ?? 0) + 1} / {items.length}
               </p>
             </div>

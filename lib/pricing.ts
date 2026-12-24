@@ -1,29 +1,40 @@
 /**
- * 가격·면적 계산 헬퍼.
+ * 구획 크기와 체험비. 화면과 서버가 이 값만 쓴다.
+ * 구획마다의 크기는 도형 파일(data/site/)에 있고 lib/site-data.ts 가 읽는다.
  *
- * Zod 스키마 상수와 분리해서 두는 이유:
- *  - 서버·클라이언트 양쪽에서 import (트리쉐이킹 친화)
- *  - 추후 시즌별 가격 변동(settings 테이블) 도입 시 단일 진입점 변경
+ * 3평 10만 원, 5평 15만 원 (운영자 2026-12-08, 가이드라인 3장)
  */
-export { PRICE_PER_UNIT_KRW, PYEONG_PER_UNIT, MAX_UNITS_PER_APPLICATION } from '@/lib/schemas/application'
+export const PLOT_SIZES = [3, 5] as const
+export type PlotPyeong = (typeof PLOT_SIZES)[number]
 
-import { PRICE_PER_UNIT_KRW, PYEONG_PER_UNIT } from '@/lib/schemas/application'
-
-export function totalPriceKrw(desiredCount: number): number {
-  return desiredCount * PRICE_PER_UNIT_KRW
+export const PRICE_BY_PYEONG: Record<PlotPyeong, number> = {
+  3: 100_000,
+  5: 150_000,
 }
 
-export function totalAreaPyeong(desiredCount: number): number {
-  return desiredCount * PYEONG_PER_UNIT
+export function isPlotPyeong(value: unknown): value is PlotPyeong {
+  return PLOT_SIZES.includes(value as PlotPyeong)
+}
+
+export function priceOf(pyeong: PlotPyeong): number {
+  return PRICE_BY_PYEONG[pyeong]
 }
 
 export function formatKrw(amount: number): string {
   return `${amount.toLocaleString('ko-KR')}원`
 }
 
-/**
- * 표시용: "10평 (2구획)"
- */
-export function formatAreaLabel(desiredCount: number): string {
-  return `${totalAreaPyeong(desiredCount)}평 (${desiredCount}구획)`
+/** 100000 → '10만 원' (안내 문장용) */
+export function formatManwon(amount: number): string {
+  return `${(amount / 10_000).toLocaleString('ko-KR')}만 원`
 }
+
+/** '3평 100,000원 · 5평 150,000원' */
+export const PRICE_SUMMARY = PLOT_SIZES.map(
+  (pyeong) => `${pyeong}평 ${formatKrw(PRICE_BY_PYEONG[pyeong])}`
+).join(' · ')
+
+/** '3평은 10만 원, 5평은 15만 원' (가이드라인 3장의 문장) */
+export const PRICE_SENTENCE = PLOT_SIZES.map(
+  (pyeong) => `${pyeong}평은 ${formatManwon(PRICE_BY_PYEONG[pyeong])}`
+).join(', ')

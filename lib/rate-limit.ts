@@ -15,6 +15,8 @@
 interface Bucket {
   // 최근 windowSec 내 hit 타임스탬프(ms) — 단순 sliding-window log
   hits: number[]
+  // 이 키의 창 길이(ms). 정리할 때 창 안의 기록을 지우지 않도록 함께 둔다
+  windowMs: number
 }
 
 interface RateLimitOptions {
@@ -29,11 +31,10 @@ const SWEEP_INTERVAL_MS = 60_000
 function sweep(now: number) {
   if (now - lastSweep < SWEEP_INTERVAL_MS) return
   lastSweep = now
-  // 5분 이상 비활성 키 제거 (간단한 메모리 보호)
-  const cutoff = now - 5 * 60_000
+  // 마지막 hit 가 창 밖으로 나간 키 제거 (간단한 메모리 보호)
   for (const [key, b] of buckets.entries()) {
     const last = b.hits[b.hits.length - 1]
-    if (!last || last < cutoff) buckets.delete(key)
+    if (!last || last <= now - b.windowMs) buckets.delete(key)
   }
 }
 
@@ -50,7 +51,8 @@ export async function rateLimit(
   const windowMs = windowSec * 1000
   const since = now - windowMs
 
-  const bucket = buckets.get(key) ?? { hits: [] }
+  const bucket = buckets.get(key) ?? { hits: [], windowMs }
+  bucket.windowMs = windowMs
   // 윈도 밖 hit 제거
   bucket.hits = bucket.hits.filter((t) => t > since)
 

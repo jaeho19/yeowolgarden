@@ -1,312 +1,263 @@
+/**
+ * /plots — 참여 안내. 체험비·지원하는 것·재배 원칙·신청 방법·시설·일정·입금과 환불.
+ * 문장은 운영 가이드라인 1~4·6·7장을 따르고, 날짜는 어드민 설정에서 읽는다(설계 11장).
+ * 계좌번호는 이 화면에 적지 않는다. 구획을 고르면 그 구획 법인의 계좌가 나온다.
+ */
 import type { Metadata } from 'next'
-import Image from 'next/image'
 import Link from 'next/link'
+
+import { ApplyButton } from '@/components/public/ApplyButton'
 import { LinkButton } from '@/components/public/LinkButton'
+import { PageHero } from '@/components/public/PageHero'
+import { InfoRows, PageSection } from '@/components/public/PageSection'
+import { SeasonDates } from '@/components/public/SeasonDates'
+import { Steps } from '@/components/public/Steps'
+import { CORPS } from '@/lib/corps'
+import { db } from '@/lib/db'
+import {
+  FARM_PURPOSE,
+  FARM_ROLE,
+  FEE_MEANING,
+  PRINCIPLES,
+  SEEDLING_NOTE,
+  SUPPORTS,
+} from '@/lib/farm-purpose'
+import { FARM_PHOTOS } from '@/lib/photos'
+import {
+  PLOT_SIZES,
+  PRICE_BY_PYEONG,
+  PRICE_SENTENCE,
+  formatKrw,
+  formatManwon,
+} from '@/lib/pricing'
+import { readSeason } from '@/lib/season'
+import { faqRefundAnswer, seasonSchedule } from '@/lib/season-calendar'
+import { SITE_PLOTS, SITE_PLOT_COUNT_BY_PYEONG, SITE_ZONES } from '@/lib/site-data'
+
+export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
-  title: '분양 안내 — 5평 100,000원 / 시즌 1회 결제',
-  description:
-    '여월농장 주말 텃밭 분양. 모든 구획 균일 5평, 구획당 100,000원. 인접 묶음 자동 배정.',
+  title: `참여 안내 — ${PRICE_SENTENCE}`,
+  description: `여월농장 치유 텃밭 참여 안내. 체험비는 ${PRICE_SENTENCE}입니다. 로터리 작업, 농업용수, 퇴비와 농기구, 씨앗을 지원합니다. 지도에서 자리를 직접 고릅니다.`,
 }
 
-/* ─── 가격 (구좌 단위) ─── */
-const UNIT_PRICE = 100_000
-const PRICING = [
-  { units: 1, area: 5, recommend: '1~2인 가정' },
-  { units: 2, area: 10, recommend: '3~4인 가족' },
-  { units: 3, area: 15, recommend: '대가족·동호회' },
-] as const
+const STEPS = [
+  '카카오나 구글로 로그인합니다.',
+  '지도에서 빈 자리를 고릅니다.',
+  '이름과 휴대폰 번호를 적습니다.',
+  '화면에 나온 계좌로 입금합니다.',
+]
 
-/* ─── 시설 ─── */
 const FACILITIES = [
-  { title: '수도 시설', desc: '구획 근처에 지하수 수도와 호스 무료 비치.' },
-  { title: '농기구', desc: '호미·삽·물뿌리개 등은 본인 지참 (농원에서 별도 대여 없음).' },
-  { title: '주차장', desc: '농원 입구 무료 주차 20여대.' },
-  { title: '간이 화장실', desc: '시즌 중 상시 운영.' },
-  { title: '쉼터', desc: '그늘막 + 벤치 — 한낮 휴식·식사 가능.' },
-  { title: '퇴비·재배 조언', desc: '운영자의 작물 자문을 받으실 수 있습니다.' },
-  { title: '퇴비·비료·모종 판매', desc: '농원에서 직접 판매 (소진 시까지 한정).' },
+  { title: '수도', desc: '구획 근처에 지하수 수도와 호스가 있습니다. 무료입니다. 함께 쓰는 시설이니 쓰고 나면 수도꼭지를 꼭 잠가 주세요.' },
+  { title: '간이 화장실', desc: '시즌 중에 쓰실 수 있습니다.' },
+  { title: '쉼터', desc: '그늘막과 벤치가 있습니다. 도시락은 쉼터에서 드실 수 있습니다.' },
+  { title: '주차장', desc: '입구에 무료 주차장이 있습니다. 약 20대를 댈 수 있습니다.' },
+  { title: '재배 방법', desc: '운영자에게 물어보실 수 있습니다.' },
 ] as const
 
-/* ─── 시즌 일정 ─── */
-const SCHEDULE = [
-  {
-    period: '2월',
-    title: '분양 신청 접수',
-    desc: '온라인 신청 → 입금 → 인접 묶음 자동 배정',
-  },
-  {
-    period: '3월 초',
-    title: '시즌 개장',
-    desc: '봄 파종 시작. 운영자 오리엔테이션.',
-  },
-  {
-    period: '3월 — 11월',
-    title: '재배·수확 시즌 (9개월)',
-    desc: '주말마다 자유롭게 방문. 작물 관리·수확.',
-  },
-  {
-    period: '11월 말',
-    title: '시즌 마감',
-    desc: '구획 정리·반납. 다음 시즌까지 휴장.',
-  },
-] as const
+const SCHEDULE_NOTE: Record<string, string> = {
+  '신청 시작': '지도에서 자리를 고르고, 신청한 날을 포함해 3일째 밤 12시까지 입금합니다.',
+  '환불 마감': '이 날까지 취소하시면 전액 돌려드립니다. 다음 날부터는 환불하지 않습니다.',
+  개장: '이 날부터 매일 오전 6시부터 오후 8시까지 들어오실 수 있습니다.',
+  '시즌 끝': '이 날까지 구획을 비우고 지지대와 덮개를 가져가 주세요.',
+}
 
-export default function PlotsPage() {
+export default async function PlotsPage() {
+  const season = await readSeason(db)
+  const holders = Object.values(CORPS).map((corp) => corp.name)
+
   return (
     <>
-      {/* Hero — 풀폭 사진 + 명조 표제 + 정보 띠 */}
-      <section className="relative bg-background" aria-labelledby="plots-hero-heading">
-        <div className="relative h-[50vh] min-h-[380px] w-full overflow-hidden bg-muted sm:h-[58vh] sm:min-h-[460px]">
-          <Image
-            src="/gallery/KakaoTalk_20260516_150830179_06.jpg"
-            alt="여월농장의 구획 풍경"
-            fill
-            sizes="100vw"
-            priority
-            quality={85}
-            className="editorial-photo object-cover"
-          />
-          <div
-            aria-hidden
-            className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/65 via-black/25 to-transparent"
-          />
-          <div className="absolute inset-x-0 bottom-0">
-            <div className="mx-auto max-w-7xl px-4 pb-10 sm:px-6 sm:pb-14 lg:px-8 lg:pb-16">
-              <p className="text-sm font-medium text-white/90">분양 안내</p>
-              <h1
-                id="plots-hero-heading"
-                className="mt-3 max-w-3xl font-heading text-display font-bold leading-[1.08] tracking-tight text-white"
-              >
-                5평 균일,
-                <br />
-                인접 자동 배정
-              </h1>
-            </div>
-          </div>
-        </div>
-
-        <div className="border-b border-border bg-background">
-          <div className="mx-auto flex max-w-7xl flex-col items-start gap-6 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-10 lg:px-8">
-            <dl className="grid grid-cols-3 gap-x-8 gap-y-1.5 text-sm sm:gap-x-12">
-              <dt className="text-muted-foreground">구획</dt>
-              <dt className="text-muted-foreground">가격</dt>
-              <dt className="text-muted-foreground">결제</dt>
-              <dd className="font-medium text-foreground">전 300 · 균일 5평</dd>
-              <dd className="font-medium text-foreground">100,000원 / 구획</dd>
-              <dd className="font-medium text-foreground">시즌 1회 일시불</dd>
-            </dl>
-            <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-              <LinkButton href="/apply" size="lg">
-                분양 신청하기 →
-              </LinkButton>
-              <LinkButton href="/faq" variant="outline" size="lg">
-                자주 묻는 질문
-              </LinkButton>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 가격 — 큰 단가 한 줄 + 구좌별 비교 dl (카드 해체) */}
-      <section className="py-16 sm:py-20" aria-labelledby="pricing-heading">
-        <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-          <h2
-            id="pricing-heading"
-            className="font-heading text-h2 font-bold leading-tight tracking-tight text-foreground"
-          >
-            구좌별 가격
-          </h2>
-          <p className="mt-3 text-sm text-muted-foreground">
-            구획당 100,000원 · 시즌 1회 일시 결제 · 추가 비용 없음
-          </p>
-
-          {/* 큰 단가 표시 */}
-          <div className="mt-12 border-t border-border pt-10">
-            <p className="text-sm font-medium text-brand-700">기본 단가</p>
-            <p className="mt-3 font-heading text-h1 font-bold leading-tight tracking-tight tabular-nums text-foreground">
-              5평 · 100,000원
-            </p>
-            <p className="mt-4 max-w-[58ch] text-sm leading-relaxed text-muted-foreground">
-              구획 1개당 가격. 시즌 1회 일시 결제로 추가 비용은 없습니다. 여러
-              구좌를 신청하시면 인접한 구획으로 자동 배정되어 가족·동호회 단위로
-              함께 이용하실 수 있습니다.
-            </p>
-          </div>
-
-          {/* 구좌별 비교 */}
-          <dl className="mt-10">
-            {PRICING.map((p) => (
-              <div
-                key={p.units}
-                className="flex flex-col gap-1 border-t border-border py-5 sm:flex-row sm:items-baseline sm:gap-6"
-              >
-                <dt className="font-heading text-base font-bold tabular-nums text-foreground sm:w-24 sm:shrink-0">
-                  {p.units}구좌
-                </dt>
-                <dd className="text-sm text-muted-foreground sm:flex-1">
-                  <span className="tabular-nums">{p.area}평</span>
-                  <span className="mx-2 text-border" aria-hidden>·</span>
-                  {p.recommend}
-                </dd>
-                <dd className="font-heading text-lg font-bold tabular-nums text-brand-700 sm:text-base">
-                  {(UNIT_PRICE * p.units).toLocaleString('ko-KR')}원
-                </dd>
-              </div>
-            ))}
-            <div className="border-b border-border" aria-hidden />
-          </dl>
-
-          <p className="mt-6 text-xs text-muted-foreground">
-            4구좌(20평) 이상 신청은 잔여 묶음에 따라 운영자와 협의 후
-            배정됩니다.
-          </p>
-        </div>
-      </section>
-
-      {/* 시설 안내 — paper-warm 배경 + 2-col dl (카드 해체) */}
-      <section
-        className="border-y border-border bg-secondary py-16 sm:py-20"
-        aria-labelledby="facility-heading"
+      <PageHero
+        id="plots-hero-heading"
+        name="참여 안내"
+        title={['3평과 5평 구획,', '지도에서 직접 고릅니다']}
+        photo={FARM_PHOTOS.forestWide}
       >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <h2
-            id="facility-heading"
-            className="font-heading text-h2 font-bold leading-tight tracking-tight text-foreground"
-          >
-            시설 안내
-          </h2>
-          <p className="mt-3 text-sm text-muted-foreground">
-            농원 내 모든 기본 시설은 무료로 이용하실 수 있습니다.
-          </p>
-
-          <dl className="mt-10 grid grid-cols-1 gap-x-12 md:grid-cols-2">
-            {FACILITIES.map((f, i) => (
-              <div
-                key={f.title}
-                className="grid grid-cols-[3rem_1fr] items-baseline gap-x-3 border-t border-border py-5"
-              >
-                <dt className="font-heading text-base font-bold tabular-nums text-brand-700">
-                  {String(i + 1).padStart(2, '0')}
-                </dt>
-                <dd>
-                  <p className="font-semibold text-foreground">{f.title}</p>
-                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                    {f.desc}
-                  </p>
-                </dd>
-              </div>
+        <dl className="mt-7 flex flex-wrap gap-x-10 gap-y-4">
+          <div>
+            <dt className="text-sm text-muted-foreground">구획</dt>
+            <dd className="text-base font-semibold text-foreground">{`${SITE_PLOTS.length}구획 · 3평·5평`}</dd>
+          </div>
+          <div>
+            <dt className="text-sm text-muted-foreground">체험비</dt>
+            {PLOT_SIZES.map((size) => (
+              <dd key={size} className="text-base font-semibold text-foreground">
+                {`${size}평 ${formatManwon(PRICE_BY_PYEONG[size])}`}
+              </dd>
             ))}
-            <div className="border-b border-border md:col-span-2" aria-hidden />
-          </dl>
+          </div>
+          <div>
+            <dt className="text-sm text-muted-foreground">입금</dt>
+            <dd className="text-base font-semibold text-foreground">한 시즌에 한 번 계좌이체</dd>
+          </div>
+        </dl>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <ApplyButton />
+          <LinkButton href="/faq" variant="outline" size="lg">
+            자주 묻는 질문
+          </LinkButton>
         </div>
-      </section>
+      </PageHero>
 
-      {/* 시즌 일정 — 4단계 ol (타임라인 카드 해체) */}
-      <section className="py-16 sm:py-20" aria-labelledby="schedule-heading">
-        <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-          <h2
-            id="schedule-heading"
-            className="font-heading text-h2 font-bold leading-tight tracking-tight text-foreground"
-          >
-            시즌 일정
-          </h2>
-          <p className="mt-3 text-sm text-muted-foreground">
-            매년 3월 — 11월 (9개월) 동안 운영됩니다.
-          </p>
-
-          <ol className="mt-10">
-            {SCHEDULE.map((s, i) => (
-              <li
-                key={s.title}
-                className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 border-t border-border py-6 sm:grid-cols-[3rem_9rem_1fr] sm:items-baseline sm:gap-x-8"
-              >
-                <span className="font-heading text-base font-bold tabular-nums text-brand-700">
-                  {String(i + 1).padStart(2, '0')}
-                </span>
-                <span className="text-sm font-medium text-brand-700 sm:text-foreground">
-                  {s.period}
-                </span>
-                <div className="col-span-2 sm:col-span-1">
-                  <h3 className="font-semibold text-foreground">{s.title}</h3>
-                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                    {s.desc}
-                  </p>
-                </div>
-              </li>
-            ))}
-            <li className="border-b border-border" aria-hidden />
-          </ol>
-        </div>
-      </section>
-
-      {/* 결제 안내 — paper-warm 안내문 (카드 해체) */}
-      <section
-        className="border-y border-border bg-secondary py-16 sm:py-20"
-        aria-labelledby="payment-heading"
+      <PageSection
+        id="pricing-heading"
+        title="체험비"
+        className="lg:pt-28"
+        lead={
+          <>
+            <p className="text-foreground">{FARM_PURPOSE}</p>
+            <p className="mt-3">{FARM_ROLE}</p>
+          </>
+        }
       >
-        <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-          <h2
-            id="payment-heading"
-            className="font-heading text-h2 font-bold leading-tight tracking-tight text-foreground"
-          >
-            결제 안내
-          </h2>
-          <p className="mt-3 text-sm text-muted-foreground">
-            온라인 신청 후 안내된 계좌로 1회 일시 이체합니다.
-          </p>
+        <div className="grid gap-8 sm:grid-cols-2">
+          {PLOT_SIZES.map((size) => (
+            <div key={size}>
+              <p className="font-semibold text-brand-700">
+                {`${size}평 구획 ${SITE_PLOT_COUNT_BY_PYEONG[size]}개 · 밭 ${SITE_ZONES.filter((zone) => zone.pyeong === size)
+                  .map((zone) => zone.zone)
+                  .join('·')}`}
+              </p>
+              <p className="mt-2 font-heading text-[clamp(1.875rem,3.4vw,2.75rem)] font-bold leading-tight tracking-[-0.015em] tabular-nums text-foreground">
+                {`${size}평 · ${formatKrw(PRICE_BY_PYEONG[size])}`}
+              </p>
+            </div>
+          ))}
+        </div>
+        <ul className="mt-10 max-w-[38em] space-y-2 text-base leading-relaxed text-pretty text-muted-foreground">
+          <li className="font-medium text-foreground">{FEE_MEANING}</li>
+          <li>한 시즌에 한 번 냅니다. 추가 비용은 없습니다.</li>
+          <li>개장한 뒤에 신청하셔도 같은 금액입니다.</li>
+          <li className="font-medium text-foreground">
+            한 분이 한 구획만 가꾸실 수 있습니다. 지도에서 크기를 보고 고르시면 됩니다.
+          </li>
+        </ul>
+      </PageSection>
 
-          <dl className="mt-8 text-sm">
-            <div className="flex flex-col gap-1 border-t border-border py-4 sm:flex-row sm:gap-6">
-              <dt className="text-muted-foreground sm:w-24 sm:shrink-0">방식</dt>
-              <dd className="font-medium text-foreground">
-                온라인 신청 후 계좌이체 (1회 일시불)
-              </dd>
-            </div>
-            <div className="flex flex-col gap-1 border-t border-border py-4 sm:flex-row sm:gap-6">
-              <dt className="text-muted-foreground sm:w-24 sm:shrink-0">계좌</dt>
-              <dd className="font-medium tabular-nums text-foreground">
-                {process.env.BANK_INFO_DISPLAY ??
-                  '농축협 351-1352-647143 농업회사법인 (유)호정'}
-              </dd>
-            </div>
-            <div className="flex flex-col gap-1 border-t border-border py-4 sm:flex-row sm:gap-6">
-              <dt className="text-muted-foreground sm:w-24 sm:shrink-0">
-                입금자명
+      {/* 지원하는 것은 이름을 크게, 지키는 것은 규칙이라 표로 보인다 */}
+      <PageSection id="support-heading" title="농장이 지원하는 것" tone="leaf" lead={SEEDLING_NOTE}>
+        <dl className="grid gap-x-10 gap-y-9 sm:grid-cols-2">
+          {SUPPORTS.map((item) => (
+            <div key={item.title}>
+              <dt className="font-heading text-xl font-bold tracking-tight text-brand-700 sm:text-2xl">
+                {item.title}
               </dt>
-              <dd className="font-medium text-foreground">
-                신청자 본인 이름 (다를 경우 신청 시 메모란 기재)
+              <dd className="mt-1.5 max-w-[24em] text-base leading-relaxed text-pretty text-foreground">
+                {item.desc}
               </dd>
             </div>
-            <div className="flex flex-col gap-1 border-t border-border py-4 sm:flex-row sm:gap-6">
-              <dt className="text-muted-foreground sm:w-24 sm:shrink-0">확인</dt>
-              <dd className="font-medium text-foreground">
-                입금 후 1~3일 내 운영자 확인 → 자동 배정 → 본인 조회 페이지에서
-                결과 확인
-              </dd>
-            </div>
-            <div className="flex flex-col gap-1 border-y border-border py-4 sm:flex-row sm:gap-6">
-              <dt className="text-muted-foreground sm:w-24 sm:shrink-0">환불</dt>
-              <dd className="font-medium text-foreground">
-                시즌 개장 (3월 초) 이전: 전액 환불 · 이후:{' '}
-                <Link href="/terms" className="text-brand-700 underline">
-                  이용약관
-                </Link>{' '}
-                참조
-              </dd>
-            </div>
-          </dl>
+          ))}
+        </dl>
+      </PageSection>
 
-          <div className="mt-10 flex flex-col gap-3 sm:flex-row">
-            <LinkButton href="/apply" size="lg">
-              분양 신청하기 →
-            </LinkButton>
-            <LinkButton href="/faq" variant="outline" size="lg">
-              자주 묻는 질문
-            </LinkButton>
-          </div>
+      <PageSection
+        id="principles-heading"
+        title="함께 지키는 것"
+        lead={
+          <>
+            <p>건강한 흙과 안전한 먹거리를 위해 친환경 농법을 지킵니다.</p>
+            <Link
+              href="/terms"
+              className="mt-2 inline-flex min-h-11 items-center text-brand-700 underline underline-offset-4"
+            >
+              이용 규칙과 재배 규칙 모두 보기
+            </Link>
+          </>
+        }
+      >
+        <InfoRows
+          rows={[
+            ...PRINCIPLES.map((item) => ({ label: item.title, children: item.desc })),
+            {
+              label: '심지 않는 작물',
+              children:
+                '옆 구획으로 뻗는 고구마, 호박, 수박, 참외와 그늘이 지는 옥수수, 수수, 돼지감자는 심지 않습니다. 나무와 여러해살이 작물도 심지 않습니다.',
+            },
+          ]}
+        />
+      </PageSection>
+
+      <PageSection
+        id="how-heading"
+        title="신청 방법"
+        tone="warm"
+        lead="신청은 홈페이지에서만 받습니다. 전화로는 받지 않습니다."
+      >
+        <Steps steps={STEPS} className="-mt-2" />
+        <ul className="mt-8 max-w-[38em] space-y-3 text-base leading-relaxed text-pretty text-muted-foreground">
+          <li>먼저 고르신 분이 그 자리를 가꾸십니다. 구획이 다 차면 신청을 닫고 공지사항으로 알려 드립니다.</li>
+          <li>
+            홈페이지가 어려우시면 가족분이 대신 신청하실 수 있습니다. 이름과 번호는 실제로 가꾸실 분 것으로 적고, 입금도 화면에 나온 그 이름으로 해 주세요.
+          </li>
+        </ul>
+      </PageSection>
+
+      <PageSection id="schedule-heading" title={`${season.seasonYear} 시즌 일정`} className="lg:pb-12">
+        <SeasonDates schedule={seasonSchedule(season)} notes={SCHEDULE_NOTE} />
+      </PageSection>
+
+      <PageSection id="facility-heading" title="시설 안내" className="lg:pt-12">
+        <InfoRows rows={FACILITIES.map((item) => ({ label: item.title, children: item.desc }))} />
+      </PageSection>
+
+      <PageSection
+        id="payment-heading"
+        title="입금과 확인"
+        tone="warm"
+        lead={
+          <p className="font-semibold text-foreground">
+            여월농장은 전화나 문자로 입금을 요구하지 않습니다.
+          </p>
+        }
+      >
+        <InfoRows
+          rows={[
+            { label: '방식', children: '계좌이체만 받습니다. 카드는 받지 않습니다.' },
+            {
+              label: '계좌',
+              children: `구획을 고르시면 화면에 나옵니다. 구획 위치에 따라 예금주가 다릅니다(${holders.join(' 또는 ')}).`,
+            },
+            {
+              label: '입금자명',
+              children: '가꾸실 분 이름 뒤에 구획 번호를 붙입니다. 예: 홍길동27',
+            },
+            {
+              label: '입금 기한',
+              children:
+                '신청한 날을 포함해 3일째 밤 12시까지입니다. 지나면 자리가 풀릴 수 있습니다.',
+            },
+            {
+              label: '확인',
+              children: (
+                <>
+                  2월 1일부터 3일까지는 오전 10시부터 밤 10시까지 한 시간마다, 그 뒤에는 매일 밤
+                  9시에 확인합니다. 확인되면 &lsquo;내 텃밭&rsquo;이 &lsquo;확정&rsquo;으로
+                  바뀝니다. 문자는 따로 보내 드리지 않습니다.
+                </>
+              ),
+            },
+            {
+              label: '환불',
+              children: (
+                <>
+                  {faqRefundAnswer(season)}{' '}
+                  <Link href="/terms" className="text-brand-700 underline underline-offset-4">
+                    이용약관
+                  </Link>
+                </>
+              ),
+            },
+          ]}
+        />
+        <div className="mt-10 flex flex-wrap gap-3">
+          <ApplyButton />
+          <LinkButton href="/faq" variant="outline" size="lg">
+            자주 묻는 질문
+          </LinkButton>
         </div>
-      </section>
+      </PageSection>
     </>
   )
 }

@@ -1,14 +1,25 @@
 import type { Metadata } from 'next'
-import { Suspense } from 'react'
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
+
 import { AdminLoginForm } from '@/components/admin/AdminLoginForm'
+import { auth } from '@/lib/auth'
+import { safeAdminPath } from '@/lib/safe-next'
+import { isAdminSession } from '@/lib/session-role'
 
 export const metadata: Metadata = {
   title: '관리자 로그인',
   robots: { index: false, follow: false },
 }
 
-export default function AdminLoginPage() {
+export default async function AdminLoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ callbackUrl?: string | string[] }>
+}) {
+  const callbackUrl = safeAdminPath((await searchParams).callbackUrl)
+  if (isAdminSession(await auth())) redirect(callbackUrl)
+
   return (
     <main className="flex min-h-screen items-center justify-center bg-muted/30 px-4 py-12">
       <div className="w-full max-w-sm">
@@ -30,13 +41,7 @@ export default function AdminLoginPage() {
             운영자 전용 페이지입니다.
           </p>
           <div className="mt-6">
-            <Suspense
-              fallback={
-                <div className="h-48 animate-pulse rounded-lg bg-muted/40" />
-              }
-            >
-              <AdminLoginForm />
-            </Suspense>
+            <AdminLoginForm callbackUrl={callbackUrl} />
           </div>
         </div>
 

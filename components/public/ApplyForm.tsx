@@ -1,410 +1,332 @@
 'use client'
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+/**
+ * 신청 폼. 이름, 휴대폰 번호, 동의 두 개.
+ * 검증은 서버와 같은 스키마(applyInputSchema)로 먼저 하고 POST /api/applications 를 부른다.
+ *
+ * 고른 자리가 방금 나갔으면(PLOT_TAKEN) 가까운 빈 구획을 버튼으로 보여 준다.
+ * 누르면 적어 둔 이름과 번호로 그 구획을 바로 신청한다.
+ *
+ * 참고: docs/02-design/features/site-renewal-2027.design.md 6.1, 6.2
+ */
+import { useState, type FormEvent, type ReactNode } from 'react'
 import Link from 'next/link'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import {
-  ApplicationInputSchema,
-  type ApplicationInput,
-  MAX_UNITS_PER_APPLICATION,
-} from '@/lib/schemas/application'
-import { totalPriceKrw, totalAreaPyeong, formatKrw } from '@/lib/pricing'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
-import { Checkbox } from '@/components/ui/checkbox'
-import { Button } from '@/components/ui/button'
-import { Alert, AlertDescription } from '@/components/ui/alert'
-import { cn } from '@/lib/utils'
+import { useRouter } from 'next/navigation'
 
-interface ApiSuccess {
-  applicationNumber: number
-  totalPriceKrw: number
-}
+import { LinkButton } from '@/components/public/LinkButton'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { applyInputSchema, fieldErrors, remainingErrors } from '@/lib/schemas/application'
+
+type Fields = Partial<Record<'name' | 'phone' | 'termsAgreed' | 'privacyAgreed', string>>
 
 interface ApiError {
-  error: { code: string; message: string }
+  code?: string
+  message?: string
+  fields?: Fields
+  nearby?: unknown
 }
 
-export function ApplyForm() {
+const FALLBACK = '처리하지 못했습니다. 잠시 후 다시 시도해 주세요.'
+const OFFLINE = '연결이 고르지 않습니다. 잠시 후 다시 눌러 주세요.'
+
+export function ApplyForm({ plotNumber }: { plotNumber: number }) {
   const router = useRouter()
-  const [submitError, setSubmitError] = useState<string | null>(null)
+  const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [terms, setTerms] = useState(false)
+  const [privacy, setPrivacy] = useState(false)
+  const [fields, setFields] = useState<Fields>({})
+  const [error, setError] = useState<string | null>(null)
+  /** 방금 다른 사람이 가져간 구획과 그 주변의 빈 구획 */
+  const [taken, setTaken] = useState<{ plot: number; nearby: number[] } | null>(
+    null
+  )
+  const [pending, setPending] = useState(false)
 
-  const {
-    register,
-    handleSubmit,
-    watch,
-    setValue,
-    formState: { errors, isSubmitting },
-  } = useForm<ApplicationInput>({
-    resolver: zodResolver(ApplicationInputSchema),
-    defaultValues: {
-      name: '',
-      phone: '',
-      email: '',
-      desiredCount: 1,
-      experience: '',
-      memo: '',
-      privacyAgreed: false as unknown as true,
-      website: '',
-    },
-  })
+  const written = { name, phone, termsAgreed: terms, privacyAgreed: privacy }
 
-  const desiredCount = Number(watch('desiredCount') ?? 1)
-  const privacyAgreed = watch('privacyAgreed')
+  async function submit(target: number) {
+    if (pending) return
+    setError(null)
 
-  const onSubmit = async (data: ApplicationInput) => {
-    setSubmitError(null)
+    const input = { plotNumber: target, ...written }
+    const parsed = applyInputSchema.safeParse(input)
+    if (!parsed.success) {
+      setFields(fieldErrors(parsed.error.issues))
+      return
+    }
+    setFields({})
+    setPending(true)
+
     try {
       const res = await fetch('/api/applications', {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(data),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(input),
       })
-      const json: ApiSuccess | ApiError = await res.json()
-
-      if (!res.ok) {
-        const err = json as ApiError
-        setSubmitError(err.error?.message ?? '신청 처리 중 오류가 발생했습니다.')
+      if (res.ok) {
+        // 이동이 끝날 때까지 버튼을 잠근 채로 둔다
+        router.replace('/my')
+        router.refresh()
         return
       }
 
-      const ok = json as ApiSuccess
-      router.push(`/apply/success?number=${ok.applicationNumber}`)
+      const body = (await res.json().catch(() => null)) as {
+        error?: ApiError
+      } | null
+      const failure = body?.error ?? {}
+
+      if (failure.code === 'UNAUTHORIZED') {
+        router.push(`/login?next=${encodeURIComponent(`/apply/${plotNumber}`)}`)
+        return
+      }
+      if (failure.code === 'ALREADY_APPLIED') {
+        router.replace('/my')
+        return
+      }
+      if (failure.code === 'PLOT_TAKEN') {
+        const nearby = Array.isArray(failure.nearby)
+          ? failure.nearby.filter((n): n is number => typeof n === 'number')
+          : []
+        setTaken({ plot: target, nearby })
+      } else {
+        if (failure.fields) setFields(failure.fields)
+        setError(failure.message ?? FALLBACK)
+      }
+      setPending(false)
     } catch {
-      setSubmitError('네트워크 오류가 발생했습니다. 잠시 후 다시 시도해주세요.')
+      setError(OFFLINE)
+      setPending(false)
     }
   }
 
-  return (
-    <form
-      onSubmit={handleSubmit(onSubmit)}
-      noValidate
-      className="space-y-6"
-      aria-label="분양 신청 폼"
-    >
-      {/* Honeypot — 시각적으로 숨김 + tab-index out */}
-      <div
-        aria-hidden
-        className="absolute left-[-9999px] h-0 w-0 overflow-hidden"
-      >
-        <label>
-          이 칸은 비워두세요
-          <input
-            type="text"
-            tabIndex={-1}
-            autoComplete="off"
-            {...register('website')}
-          />
-        </label>
-      </div>
+  /** 빨간 안내가 있는 칸을 바르게 고치면 다시 누르지 않아도 그 안내를 지운다 */
+  function recheck(change: Partial<typeof written>) {
+    const parsed = applyInputSchema.safeParse({ plotNumber, ...written, ...change })
+    setFields(remainingErrors(fields, parsed.error?.issues))
+  }
 
-      {/* 이름 */}
-      <FormField
-        label="이름"
-        required
-        error={errors.name?.message}
-        htmlFor="apply-name"
-      >
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    void submit(plotNumber)
+  }
+
+  return (
+    <form onSubmit={onSubmit} noValidate className="space-y-7">
+      <div>
+        <label
+          htmlFor="apply-name"
+          className="mb-2 block text-base font-medium text-foreground"
+        >
+          이름
+        </label>
         <Input
           id="apply-name"
+          name="name"
+          type="text"
           autoComplete="name"
           enterKeyHint="next"
-          placeholder="홍길동"
-          {...register('name')}
+          value={name}
+          onChange={(event) => {
+            setName(event.target.value)
+            recheck({ name: event.target.value })
+          }}
+          aria-invalid={Boolean(fields.name)}
+          aria-describedby="apply-name-help"
+          className="h-14 text-lg md:text-lg"
         />
-      </FormField>
+        <p id="apply-name-help" className="mt-2 text-sm text-muted-foreground">
+          텃밭을 실제로 가꾸실 분의 이름을 적어 주세요.
+        </p>
+        <FieldError message={fields.name} />
+      </div>
 
-      {/* 휴대폰 */}
-      <FormField
-        label="휴대폰 번호"
-        required
-        error={errors.phone?.message}
-        htmlFor="apply-phone"
-        help="010-1234-5678"
-      >
+      <div>
+        <label
+          htmlFor="apply-phone"
+          className="mb-2 block text-base font-medium text-foreground"
+        >
+          휴대폰 번호
+        </label>
         <Input
           id="apply-phone"
+          name="phone"
           type="tel"
-          inputMode="tel"
+          inputMode="numeric"
           autoComplete="tel"
-          enterKeyHint="next"
-          placeholder="010-1234-5678"
-          {...register('phone')}
+          enterKeyHint="done"
+          placeholder="예) 010-1234-5678"
+          value={phone}
+          onChange={(event) => {
+            setPhone(event.target.value)
+            recheck({ phone: event.target.value })
+          }}
+          aria-invalid={Boolean(fields.phone)}
+          aria-describedby="apply-phone-help"
+          className="h-14 text-lg md:text-lg"
         />
-      </FormField>
-
-      {/* 이메일 */}
-      <FormField
-        label="이메일"
-        required
-        error={errors.email?.message}
-        htmlFor="apply-email"
-        help="본인 조회 시 사용되니 정확히 입력해주세요"
-      >
-        <Input
-          id="apply-email"
-          type="email"
-          inputMode="email"
-          autoComplete="email"
-          enterKeyHint="next"
-          placeholder="you@example.com"
-          {...register('email')}
-        />
-      </FormField>
-
-      {/* 신청 구좌 수 */}
-      <FormField
-        label="신청 구좌 수"
-        required
-        error={errors.desiredCount?.message}
-        htmlFor="apply-count"
-        help={`구획당 5평 · 100,000원 / 1~${MAX_UNITS_PER_APPLICATION}구좌까지 신청 가능 (5구좌 이상은 "기타"를 누른 뒤 직접 입력)`}
-      >
-        <div className="flex items-center gap-3">
-          <Input
-            id="apply-count"
-            type="number"
-            inputMode="numeric"
-            enterKeyHint="next"
-            min={1}
-            max={MAX_UNITS_PER_APPLICATION}
-            className="w-28"
-            {...register('desiredCount', { valueAsNumber: true })}
-          />
-          <span className="text-sm text-muted-foreground">구좌</span>
-        </div>
-        <UnitsQuickButtons
-          value={desiredCount}
-          onChange={(n) =>
-            setValue('desiredCount', n, { shouldValidate: true })
-          }
-        />
-        {desiredCount >= 5 && (
-          <p className="mt-2 text-xs text-muted-foreground">
-            ⓘ 5구좌 이상은 인접 묶음 상황에 따라 운영자와 협의 후 배정될 수
-            있습니다.
-          </p>
-        )}
-      </FormField>
-
-      {/* 가격 미리보기 */}
-      <div className="rounded-xl border border-brand-200 bg-brand-50/40 p-5">
-        <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
-          <div>
-            <p className="text-xs text-muted-foreground">신청 면적</p>
-            <p className="mt-0.5 text-lg font-semibold">
-              {totalAreaPyeong(desiredCount || 0)}평
-              <span className="ml-2 text-sm font-normal text-muted-foreground">
-                ({desiredCount || 0}구획)
-              </span>
-            </p>
-          </div>
-          <div className="sm:text-right">
-            <p className="text-xs text-muted-foreground">예상 결제 금액</p>
-            <p className="mt-0.5 text-2xl font-bold text-brand-700">
-              {formatKrw(totalPriceKrw(desiredCount || 0))}
-            </p>
-          </div>
-        </div>
+        <p id="apply-phone-help" className="mt-2 text-sm text-muted-foreground">
+          실제로 가꾸실 분의 번호를 적어 주세요. 가족이 대신 신청하실 때도 같습니다.
+        </p>
+        <FieldError message={fields.phone} />
       </div>
 
-      {/* 텃밭 경험 */}
-      <FormField
-        label="텃밭 경험 (선택)"
-        error={errors.experience?.message}
-        htmlFor="apply-experience"
-      >
-        <Textarea
-          id="apply-experience"
-          placeholder="예: 텃밭 3년차 / 처음입니다 / 가족과 함께"
-          rows={2}
-          {...register('experience')}
-        />
-      </FormField>
+      <fieldset className="space-y-4 border-t border-border pt-6">
+        <legend className="sr-only">동의</legend>
+        <Agreement
+          id="apply-terms"
+          checked={terms}
+          onChange={(checked) => {
+            setTerms(checked)
+            recheck({ termsAgreed: checked })
+          }}
+          href="/terms"
+          linkLabel="이용약관 보기"
+          error={fields.termsAgreed}
+        >
+          이용약관에 동의합니다
+        </Agreement>
+        <Agreement
+          id="apply-privacy"
+          checked={privacy}
+          onChange={(checked) => {
+            setPrivacy(checked)
+            recheck({ privacyAgreed: checked })
+          }}
+          href="/privacy"
+          linkLabel="개인정보 처리방침 보기"
+          error={fields.privacyAgreed}
+        >
+          개인정보 수집·이용에 동의합니다
+        </Agreement>
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          이름과 휴대폰 번호는 참여 신청 확인과 입금 확인에 씁니다. 시즌이 끝나고 1년
+          뒤에 지웁니다.
+        </p>
+      </fieldset>
 
-      {/* 메모 */}
-      <FormField
-        label="요청 메모 (선택)"
-        error={errors.memo?.message}
-        htmlFor="apply-memo"
-        help="입금자명이 본인과 다르거나, 희망 사항이 있으면 적어주세요"
-      >
-        <Textarea
-          id="apply-memo"
-          placeholder="예: 입금자명 '홍길순' / 입구 근처 희망"
-          rows={3}
-          {...register('memo')}
-        />
-      </FormField>
-
-      {/* 개인정보 동의 */}
-      <div className="rounded-lg border border-border bg-card p-4">
-        <div className="flex items-start gap-3">
-          <Checkbox
-            id="apply-privacy"
-            checked={!!privacyAgreed}
-            onCheckedChange={(checked) =>
-              setValue(
-                'privacyAgreed',
-                checked as unknown as true,
-                { shouldValidate: true }
-              )
-            }
-          />
-          <div className="flex-1">
-            <Label
-              htmlFor="apply-privacy"
-              className="cursor-pointer text-sm leading-relaxed"
-            >
-              <span className="font-medium">개인정보 처리에 동의합니다</span>{' '}
-              <span className="text-muted-foreground">(필수)</span>
-            </Label>
-            <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
-              수집 항목: 이름·휴대폰·이메일·메모 · 보유 기간: 시즌 종료 후 6개월 ·{' '}
-              <Link
-                href="/privacy"
-                className="text-brand-700 underline"
-                target="_blank"
-              >
-                전문 보기
-              </Link>
-            </p>
-            {errors.privacyAgreed && (
-              <p className="mt-2 text-xs text-destructive">
-                {errors.privacyAgreed.message}
-              </p>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* 제출 에러 */}
-      {submitError && (
-        <Alert variant="destructive">
-          <AlertDescription>{submitError}</AlertDescription>
-        </Alert>
+      {error && (
+        <p
+          role="alert"
+          className="rounded-md border border-destructive/40 bg-destructive/10 p-4 text-base text-destructive"
+        >
+          {error}
+        </p>
       )}
 
-      {/* 제출 버튼 */}
-      <div className="flex flex-col gap-3 sm:flex-row-reverse">
+      {taken ? (
+        <div
+          role="alert"
+          className="rounded-md border border-border bg-secondary p-5"
+        >
+          <p className="text-lg font-medium text-foreground">
+            {taken.plot}번 구획은 방금 다른 분이 먼저 신청했습니다.
+          </p>
+          {taken.nearby.length > 0 ? (
+            <>
+              <p className="mt-2 text-base leading-relaxed text-muted-foreground">
+                가까운 빈 구획입니다. 누르면 적으신 이름과 번호로 바로
+                신청합니다.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-3">
+                {taken.nearby.map((n) => (
+                  <Button
+                    key={n}
+                    type="button"
+                    disabled={pending}
+                    onClick={() => void submit(n)}
+                    className="h-12 px-5 text-lg"
+                  >
+                    {n}번 구획으로 신청
+                  </Button>
+                ))}
+              </div>
+            </>
+          ) : (
+            <p className="mt-2 text-base text-muted-foreground">
+              지금은 남은 구획이 없습니다.
+            </p>
+          )}
+          <LinkButton
+            href={
+              taken.nearby.length > 0
+                ? `/apply?near=${taken.nearby.join(',')}&plot=${taken.nearby[0]}`
+                : '/apply'
+            }
+            variant="outline"
+            className="mt-4 h-11 px-4 text-base"
+          >
+            지도에서 다시 고르기
+          </LinkButton>
+        </div>
+      ) : (
         <Button
           type="submit"
-          size="lg"
-          disabled={isSubmitting}
-          className="w-full sm:w-auto"
+          disabled={pending}
+          className="h-14 w-full text-lg"
         >
-          {isSubmitting
-            ? '신청 처리 중...'
-            : `${formatKrw(totalPriceKrw(desiredCount || 0))} 신청하기 →`}
+          {pending ? '신청하는 중…' : '신청하기'}
         </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="lg"
-          onClick={() => router.back()}
-          disabled={isSubmitting}
-          className="w-full sm:w-auto"
-        >
-          취소
-        </Button>
-      </div>
-
-      <p className="text-center text-xs text-muted-foreground">
-        제출 후 다음 화면에서 신청번호와 계좌가 안내됩니다.
-      </p>
+      )}
     </form>
   )
 }
 
-/* ─── 작은 컴포넌트 (이 파일 내부 전용) ─── */
-
-function FormField({
-  label,
-  required,
-  error,
-  help,
-  htmlFor,
-  children,
-}: {
-  label: string
-  required?: boolean
-  error?: string
-  help?: string
-  htmlFor: string
-  children: React.ReactNode
-}) {
+function FieldError({ message }: { message?: string }) {
+  if (!message) return null
   return (
-    <div>
-      <Label
-        htmlFor={htmlFor}
-        className={cn('mb-1.5 block text-sm font-medium')}
-      >
-        {label}
-        {required && <span className="ml-1 text-destructive">*</span>}
-      </Label>
-      {children}
-      {help && !error && (
-        <p className="mt-1.5 text-xs text-muted-foreground">{help}</p>
-      )}
-      {error && <p className="mt-1.5 text-xs text-destructive">{error}</p>}
-    </div>
+    <p role="alert" className="mt-2 text-base text-destructive">
+      {message}
+    </p>
   )
 }
 
-function UnitsQuickButtons({
-  value,
+function Agreement({
+  id,
+  checked,
   onChange,
+  href,
+  linkLabel,
+  error,
+  children,
 }: {
-  value: number
-  onChange: (n: number) => void
+  id: string
+  checked: boolean
+  onChange: (checked: boolean) => void
+  href: string
+  linkLabel: string
+  error?: string
+  children: ReactNode
 }) {
-  const presets = [1, 2, 3, 4]
-  const isOther = Number.isFinite(value) && value >= 5
-
-  const handleOtherClick = () => {
-    // 현재 value가 5 미만이면 5로 시작 — 사용자가 곧 input에서 자유롭게 수정
-    if (!isOther) onChange(5)
-    // 숫자 input에 포커스 + 선택 (덮어쓰기 쉽도록)
-    const el = document.getElementById('apply-count') as HTMLInputElement | null
-    if (el) {
-      el.focus()
-      el.select()
-    }
-  }
-
   return (
-    <div className="mt-2 flex flex-wrap gap-1.5">
-      {presets.map((n) => (
-        <button
-          key={n}
-          type="button"
-          onClick={() => onChange(n)}
-          className={cn(
-            'rounded-md border px-3 py-1 text-xs transition',
-            value === n
-              ? 'border-brand-500 bg-brand-500 text-white'
-              : 'border-border bg-card text-muted-foreground hover:bg-accent'
-          )}
-        >
-          {n}구좌 ({n * 5}평)
-        </button>
-      ))}
-      <button
-        type="button"
-        onClick={handleOtherClick}
-        className={cn(
-          'rounded-md border px-3 py-1 text-xs transition',
-          isOther
-            ? 'border-brand-500 bg-brand-500 text-white'
-            : 'border-dashed border-border bg-card text-muted-foreground hover:bg-accent'
-        )}
-        aria-label="5구좌 이상 직접 입력"
+    <div>
+      <label
+        htmlFor={id}
+        className="flex min-h-11 items-center gap-3 py-1 text-base text-foreground"
       >
-        {isOther ? `기타 (${value}구좌)` : '기타 (5구좌+)'}
-      </button>
+        <input
+          id={id}
+          type="checkbox"
+          checked={checked}
+          onChange={(event) => onChange(event.target.checked)}
+          aria-invalid={Boolean(error)}
+          className="size-6 shrink-0 accent-[var(--primary)]"
+        />
+        <span>{children}</span>
+      </label>
+      <Link
+        href={href}
+        target="_blank"
+        className="ml-9 inline-flex min-h-11 items-center text-sm text-brand-700 underline underline-offset-4"
+      >
+        {linkLabel}
+      </Link>
+      {error && (
+        <p role="alert" className="mt-1 ml-9 text-base text-destructive">
+          {error}
+        </p>
+      )}
     </div>
   )
 }

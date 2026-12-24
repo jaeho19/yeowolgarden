@@ -1,0 +1,26 @@
+[
+  {
+    "corp": "HOJEONG",
+    "txAt": "2027-02-01T12:34:39+09:00",
+    "amountKrw": 100000,
+    "depositor": "홍길동27",
+    "balanceKrw": 1234567,
+    "rowKey": "915104c4457e04e89147f032aaf715895de209a2fa1ff60c08976b88a9dace78"
+  },
+  {
+    "corp": "KJFARM",
+    "txAt": "2027-02-02T00:00:05+09:00",
+    "amountKrw": 100000,
+    "depositor": "김 영희(88)",
+    "balanceKrw": 100000,
+    "rowKey": "00678ee60dd28a72784c5887c4b14bd2812bd7de5d7f7d588df98f8d0550ca3f"
+  },
+  {
+    "corp": "HOJEONG",
+    "txAt": "2026-12-07T12:34:39+09:00",
+    "amountKrw": 1,
+    "depositor": "TEST",
+    "balanceKrw": 1,
+    "rowKey": "0476a034d281f909eac380ff10f4dd2e92fdb8a7531acd021f08061551463f1e"
+  }
+]

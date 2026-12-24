@@ -2,30 +2,11 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { signOut } from 'next-auth/react'
 import { useTransition } from 'react'
-import {
-  LayoutDashboard,
-  ClipboardList,
-  Map as MapIcon,
-  Megaphone,
-  Settings,
-  type LucideIcon,
-} from 'lucide-react'
+import { adminLogout } from '@/app/admin/actions'
+import { ADMIN_NAV } from '@/components/admin/admin-nav'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-
-const NAV: ReadonlyArray<{
-  href: string
-  label: string
-  Icon: LucideIcon
-}> = [
-  { href: '/admin', label: '대시보드', Icon: LayoutDashboard },
-  { href: '/admin/applications', label: '신청 관리', Icon: ClipboardList },
-  { href: '/admin/plots', label: '구획 현황', Icon: MapIcon },
-  { href: '/admin/announcements', label: '공지 관리', Icon: Megaphone },
-  { href: '/admin/settings', label: '설정', Icon: Settings },
-] as const
 
 export function AdminSidebar() {
   const pathname = usePathname()
@@ -33,7 +14,7 @@ export function AdminSidebar() {
 
   const handleLogout = () => {
     startTransition(async () => {
-      await signOut({ callbackUrl: '/admin/login' })
+      await adminLogout()
     })
   }
 
@@ -52,7 +33,7 @@ export function AdminSidebar() {
       </div>
 
       <nav className="flex-1 space-y-1 px-2 py-4" aria-label="어드민 메뉴">
-        {NAV.map(({ href, label, Icon }) => {
+        {ADMIN_NAV.map(({ href, label, Icon }) => {
           const active =
             href === '/admin' ? pathname === '/admin' : pathname.startsWith(href)
           return (

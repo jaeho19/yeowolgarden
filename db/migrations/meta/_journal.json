@@ -8,6 +8,41 @@
       "when": 1778928095194,
       "tag": "0000_workable_christian_walker",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796623708205,
+      "tag": "0001_drop_legacy",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796623796743,
+      "tag": "0002_site_renewal",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796651452131,
+      "tag": "0003_bank_syncs",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796694489740,
+      "tag": "0004_missed_waived",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1796712925786,
+      "tag": "0005_seedlings",
+      "breakpoints": true
     }
   ]
 }

@@ -2,13 +2,15 @@ import type { Metadata, Viewport } from 'next'
 import { Gowun_Batang } from 'next/font/google'
 import './globals.css'
 
-// 표제용 한국어 본명조 — next/font가 자동 self-host + preload + font-display swap.
-// 한국어 subset이 next/font/google에 등록되어 있어 한글 글리프 포함된다.
+// 표제용 한국어 본명조 — next/font가 자동 self-host + font-display swap.
+// 한글은 조각 98개로 나뉘어 있다. preload 를 켜면 모두 미리 받아 첫 그림이 늦어지므로,
+// 끄고 화면에 나온 글자의 조각만 받게 둔다.
 const gowunBatang = Gowun_Batang({
   weight: ['400', '700'],
   subsets: ['latin'],
   variable: '--font-gowun-batang',
   display: 'swap',
+  preload: false,
 })
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://yeowolfarm.netlify.app'
@@ -16,19 +18,19 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://yeowolfarm.netlify
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: '여월농장 — 부천 주말 텃밭 분양',
+    default: '여월농장 — 부천 치유 텃밭',
     template: '%s | 여월농장',
   },
   description:
-    '서울에서 30분, 교통이 편리한 부천 여월 체험농원. 주말 텃밭 분양 안내.',
+    '농사를 통한 치유를 목적으로 하는 부천 여월동의 텃밭. 로터리 작업, 농업용수, 퇴비와 농기구, 씨앗을 지원합니다.',
   keywords: [
     '여월농장',
     '여월 체험농원',
-    '부천 주말농장',
-    '주말 텃밭 분양',
+    '부천 치유 텃밭',
+    '도시농업 체험',
     '오정구 여월동',
     '서울 근교 텃밭',
-    '주말농원',
+    '치유농업',
   ],
   authors: [{ name: '여월농장' }],
   openGraph: {
@@ -36,9 +38,9 @@ export const metadata: Metadata = {
     locale: 'ko_KR',
     url: SITE_URL,
     siteName: '여월농장',
-    title: '여월농장 — 부천 주말 텃밭 분양',
+    title: '여월농장 — 부천 치유 텃밭',
     description:
-      '서울에서 30분, 교통이 편리한 부천 여월 체험농원. 주말 텃밭 분양 안내.',
+      '농사를 통한 치유를 목적으로 하는 부천 여월동의 텃밭. 로터리 작업, 농업용수, 퇴비와 농기구, 씨앗을 지원합니다.',
   },
   robots: {
     index: true,
@@ -47,8 +49,8 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  // leaf-700 (oklch(0.36 0.07 130)) 근사값 — 톤다운된 단단한 잎
-  themeColor: '#3e4f29',
+  // leaf-700 (oklch(0.38 0.085 132))
+  themeColor: '#314b17',
   width: 'device-width',
   initialScale: 1,
 }
