@@ -31,7 +31,7 @@ status: In Progress (v0.3 - Turso/Drizzle + 이메일 제거 + 신청 조회 추
 | 호스팅 | **Netlify** (https://yeowolfarm.netlify.app) |
 | DB | **Turso (SQLite + libSQL)** |
 | ORM | **Drizzle ORM** |
-| Auth | NextAuth Credentials + bcrypt (`adminyeowol` / `jaeho6108!`) |
+| Auth | NextAuth Credentials + bcrypt (`adminyeowol` / `(삭제함)`) |
 | 이메일 | **❌ 없음** — 본인 조회 페이지 + 사이트 공지로 대체 |
 | 지도 | **Naver 지도 iframe 임베드** (37.514173, 126.793019) — API 가입 불필요 |
 
@@ -278,7 +278,7 @@ console.log('ADMIN_PASSWORD_HASH=' + hash)
 
 실행:
 ```bash
-pnpm tsx scripts/hash-password.ts 'jaeho6108!'
+pnpm tsx scripts/hash-password.ts '(삭제함)'
 # 출력: ADMIN_PASSWORD_HASH=$2b$12$...
 # 이 값을 .env.local에 저장
 ```

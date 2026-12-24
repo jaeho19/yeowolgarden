@@ -1,71 +1,30 @@
 /**
- * POST /api/admin/settings/recruitment
+ * POST /api/admin/settings/recruitment — 접수 켜기·끄기 (어드민)
  * Body: { open: boolean }
  *
- * RECRUITMENT_OPEN 설정 토글.
+ * 신청은 스위치가 켜져 있고 접수 시작 시각이 지나야 받는다.
+ * 200 { open }
  */
 import { NextResponse } from 'next/server'
-import { z } from 'zod'
-import { eq } from 'drizzle-orm'
-import { createId } from '@paralleldrive/cuid2'
-import { db } from '@/lib/db'
-import { auditLogs, settings } from '@/db/schema'
+
 import { requireAdmin } from '@/lib/admin-guard'
+import { errorResponse, parseBody } from '@/lib/api'
+import { db } from '@/lib/db'
+import { recruitmentToggleSchema } from '@/lib/schemas/admin'
+import { setRecruitmentOpen } from '@/lib/season'
 
 export const dynamic = 'force-dynamic'
-
-const BodySchema = z.object({ open: z.boolean() })
 
 export async function POST(req: Request) {
   const guard = await requireAdmin()
   if (guard instanceof NextResponse) return guard
 
-  let body: unknown
+  const input = await parseBody(req, recruitmentToggleSchema)
+  if (input instanceof NextResponse) return input
+
   try {
-    body = await req.json()
-  } catch {
-    return NextResponse.json(
-      { error: { code: 'VALIDATION_FAILED', message: '잘못된 요청 형식' } },
-      { status: 400 }
-    )
+    return NextResponse.json(await setRecruitmentOpen(db, input.open))
+  } catch (error) {
+    return errorResponse(error)
   }
-  const parsed = BodySchema.safeParse(body)
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: { code: 'VALIDATION_FAILED', message: '잘못된 요청 본문' } },
-      { status: 400 }
-    )
-  }
-
-  const value = parsed.data.open ? 'true' : 'false'
-  const now = new Date()
-
-  await db.transaction(async (tx) => {
-    const existing = await tx
-      .select()
-      .from(settings)
-      .where(eq(settings.key, 'RECRUITMENT_OPEN'))
-      .get()
-    if (existing) {
-      await tx
-        .update(settings)
-        .set({ value, updatedAt: now })
-        .where(eq(settings.key, 'RECRUITMENT_OPEN'))
-    } else {
-      await tx
-        .insert(settings)
-        .values({ key: 'RECRUITMENT_OPEN', value, updatedAt: now })
-    }
-
-    await tx.insert(auditLogs).values({
-      id: createId(),
-      action: 'TOGGLE_RECRUITMENT',
-      targetType: 'Setting',
-      targetId: 'RECRUITMENT_OPEN',
-      payload: JSON.stringify({ open: parsed.data.open }),
-      actor: 'admin',
-    })
-  })
-
-  return NextResponse.json({ open: parsed.data.open })
 }

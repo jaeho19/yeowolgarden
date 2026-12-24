@@ -1,12 +1,14 @@
 /**
- * NextAuth v5 — Credentials + bcrypt 단일 관리자 계정.
+ * 어드민 로그인 — Credentials + bcrypt 단일 계정.
+ * 회원 로그인(lib/member-auth.ts)과 서로 불러 쓰지 않는다.
  *
- * - ID: process.env.ADMIN_ID (default "adminyeowol")
- * - PW: bcrypt 해시(process.env.ADMIN_PASSWORD_HASH) 와 일치 검증
- * - 세션: JWT (서버 ENV NEXTAUTH_SECRET / AUTH_SECRET)
- * - 보호 라우트: /admin/*, /api/admin/* — middleware.ts에서 처리
+ * - ID: process.env.ADMIN_ID (기본 "adminyeowol")
+ * - PW: bcrypt 해시(process.env.ADMIN_PASSWORD_HASH)와 비교
+ * - 주소: /api/admin/auth/*, 쿠키: Auth.js 기본 이름
+ * - 세션: JWT 12시간. 토큰에 role: 'admin' 을 넣는다
+ * - 보호: proxy.ts, requireAdmin(), 어드민 레이아웃이 role === 'admin' 을 확인한다
  *
- * 참고: docs/02-design/features/yeowol-farm-website.design.md §7.4
+ * 참고: docs/02-design/features/site-renewal-2027.design.md 3.1
  */
 import NextAuth from 'next-auth'
 import Credentials from 'next-auth/providers/credentials'
@@ -68,19 +70,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       return token
     },
     async session({ session, token }) {
-      if (token?.role) {
-        ;(session.user as { role?: string }).role = String(token.role)
+      if (token.role === 'admin') {
+        session.user.role = 'admin'
       }
       return session
-    },
-    async authorized({ auth: session, request }) {
-      const path = request.nextUrl.pathname
-      const isAdminPath =
-        path.startsWith('/admin') || path.startsWith('/api/admin')
-      const isLoginPath =
-        path === '/admin/login' || path.startsWith('/api/admin/auth')
-      if (!isAdminPath || isLoginPath) return true
-      return !!session?.user
     },
   },
 })

@@ -1,66 +1,58 @@
 import { LinkButton } from '@/components/public/LinkButton'
+import { SeasonDates, splitDate } from '@/components/public/SeasonDates'
+import { Steps } from '@/components/public/Steps'
+import { formatDateTimeKo } from '@/lib/deadline'
+import type { Recruitment } from '@/lib/recruitment'
+import { seasonSchedule, type SeasonLike } from '@/lib/season-calendar'
 
 /**
- * 홈 분양 일정 안내 — Hero 정보 띠(시즌·규모·가격)를 보완하는 일정 전용 섹션.
- *
- * .impeccable.md 「흙냄새 미니멀」 준수:
- *  - 카드 wrap 0 (paper-warm 배경 섹션만, 위·아래 1px 보더)
- *  - 좌측 정렬 비대칭 (12-grid 7:5)
- *  - 표제 font-heading 본명조
- *  - 「마감/예정」 컬러 배지 제거 → dl 표로 단단하게
+ * 홈 참여 신청 — 왼쪽에 언제부터 받는지, 오른쪽에 날짜 넷과 신청 순서.
+ * 접수 상태와 날짜는 어드민 설정에서 읽는다. 신청 방법은 가이드라인 2장의 순서다.
  */
-export function RecruitmentNotice() {
+const STEPS = [
+  '카카오나 구글로 로그인합니다.',
+  '지도에서 빈 자리를 고릅니다.',
+  '이름과 휴대폰 번호를 적습니다.',
+  '화면에 나온 계좌로 신청한 날을 포함해 3일째 밤 12시까지 입금합니다.',
+]
+
+/** 표제. 한 줄씩 */
+function headingOf(recruitment: Recruitment, now: Date): string[] {
+  if (recruitment.open) return ['지금', '신청을 받고 있습니다.']
+  if (recruitment.opensAt && now.getTime() < Date.parse(recruitment.opensAt)) {
+    const [day, time] = splitDate(formatDateTimeKo(new Date(recruitment.opensAt)))
+    return [day, `${time}부터`, '신청을 받습니다.'].filter(Boolean)
+  }
+  return ['지금은', '신청을 받지 않습니다.']
+}
+
+export function RecruitmentNotice({ season, now }: { season: SeasonLike; now: Date }) {
   return (
-    <section
-      className="border-y border-border bg-secondary py-14 sm:py-20"
-      aria-labelledby="recruitment-notice-heading"
-    >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-end lg:gap-12">
-          {/* 좌측 — 헤딩 + 본문 */}
-          <div className="lg:col-span-7">
-            <p className="text-sm font-medium text-brand-700">분양 일정</p>
-            <h2
-              id="recruitment-notice-heading"
-              className="mt-3 font-heading text-h1 font-bold leading-[1.18] tracking-tight text-foreground"
-            >
-              2027년 2월,
-              <br />
-              분양 모집을 시작합니다.
-            </h2>
-            <p className="mt-6 max-w-[48ch] text-base leading-relaxed text-muted-foreground">
-              2026년도 분양은 마감되었습니다. 다음 시즌은 2027년 2월에 신청을
-              받으며, 매년 같은 시기에 동일한 방식으로 진행합니다.
-            </p>
-          </div>
+    <section className="bg-secondary py-16 lg:py-26" aria-labelledby="recruitment-notice-heading">
+      <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-18 lg:px-8">
+        <div>
+          <p className="text-sm font-semibold text-brand-700">{`${season.seasonYear} 시즌 참여 신청`}</p>
+          <h2
+            id="recruitment-notice-heading"
+            className="mt-3 font-heading text-[clamp(2rem,3.4vw,2.875rem)] font-bold leading-[1.26] tracking-[-0.015em] text-foreground"
+          >
+            {headingOf(season.recruitment, now).map((line) => (
+              <span key={line} className="block">
+                {line}
+              </span>
+            ))}
+          </h2>
+          <p className="mt-6 max-w-[36em] text-base leading-relaxed text-pretty text-muted-foreground">
+            신청은 홈페이지에서만 받습니다. 지도에서 빈 자리를 직접 고르고, 한 분이 한 구획을 맡아 가꾸십니다. 먼저 고르신 분이 그 자리를 가꾸십니다.
+          </p>
+          <LinkButton href="/plots" variant="outline" size="lg" className="mt-8">
+            참여 안내 자세히 →
+          </LinkButton>
+        </div>
 
-          {/* 우측 — 일정표 + CTA */}
-          <div className="lg:col-span-5">
-            <dl className="text-sm">
-              <div className="flex items-baseline gap-4 border-t border-border py-3">
-                <dt className="w-24 shrink-0 text-muted-foreground">2026</dt>
-                <dd className="font-medium text-foreground">마감</dd>
-              </div>
-              <div className="flex items-baseline gap-4 border-t border-border py-3">
-                <dt className="w-24 shrink-0 text-muted-foreground">2027</dt>
-                <dd className="font-medium text-foreground">
-                  2027년 2월 모집 시작
-                </dd>
-              </div>
-              <div className="flex items-baseline gap-4 border-y border-border py-3">
-                <dt className="w-24 shrink-0 text-muted-foreground">시즌</dt>
-                <dd className="font-medium text-foreground">
-                  3월 — 11월 (9개월)
-                </dd>
-              </div>
-            </dl>
-
-            <div className="mt-8">
-              <LinkButton href="/plots" variant="outline" size="lg">
-                분양 안내 자세히 →
-              </LinkButton>
-            </div>
-          </div>
+        <div>
+          <SeasonDates schedule={seasonSchedule(season)} />
+          <Steps steps={STEPS} className="mt-10 border-t border-[oklch(0.85_0.02_90)] pt-8 lg:mt-14 lg:pt-10" />
         </div>
       </div>
     </section>

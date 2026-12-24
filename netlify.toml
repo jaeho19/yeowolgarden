@@ -5,6 +5,12 @@
   command = "pnpm build"
   publish = ".next"
 
+# 실제 배포에서만 빌드 전에 (1) 코드에 넣어야 하는 값(처리방침 시행일)을 보고(scripts/deploy-check.ts)
+# (2) DB를 새 구조로 맞추고 구획을 넣는다(설계서 3.5, scripts/deploy-db.ts).
+# 미리보기·브랜치 배포는 위의 pnpm build 만 한다. 값이 비었거나 옛 신청이 남아 있는 등 이상하면 빌드가 멈춘다.
+[context.production]
+  command = "pnpm check:deploy && pnpm db:deploy && pnpm build"
+
 [[plugins]]
   package = "@netlify/plugin-nextjs"
 
@@ -21,6 +27,12 @@
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "geolocation=(), microphone=(), camera=()"
+
+# 홈 영상 (바꿀 때는 파일 이름의 연도를 바꾼다. lib/walk-film.ts)
+[[headers]]
+  for = "/film/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
 
 # 정적 자산 캐시
 [[headers]]

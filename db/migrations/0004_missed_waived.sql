@@ -1,0 +1,1 @@
+ALTER TABLE `applications` ADD `missed_waived_at` integer;

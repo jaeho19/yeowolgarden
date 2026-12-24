@@ -1,285 +1,60 @@
 /**
- * /admin/applications — 신청 목록.
- * 필터: status, q (이름·이메일·전화·신청번호)
+ * /admin/applications — 신청 관리.
+ * 이번 시즌 신청 목록, 걸러 보기·찾기, 어드민 취소(환불 대상 표시), 환불 완료.
+ * 신청은 홈페이지에서만 받는다. 어드민은 신청을 넣지 않는다(운영자, 2026-12-08).
+ *
+ * ?view=refund 처럼 걸러 보기를, ?q=27 처럼 찾을 말을 주소로 받는다 (대시보드·구획 현황에서 온다).
+ *
+ * 참고: docs/02-design/features/site-renewal-2027.design.md 10.3
  */
-import Link from 'next/link'
-import { and, desc, eq, like, or, type SQL } from 'drizzle-orm'
-import { format } from 'date-fns'
-import { ko } from 'date-fns/locale'
+import { ApplicationList } from '@/components/admin/applications/ApplicationList'
+import { parseView } from '@/components/admin/applications/views'
+import { listAdminApplications } from '@/lib/admin-applications'
 import { db } from '@/lib/db'
-import { applications } from '@/db/schema'
-import { getCurrentSeasonYear } from '@/lib/settings'
-import { formatKrw } from '@/lib/pricing'
-import {
-  APPLICATION_STATUS,
-  type ApplicationStatus,
-} from '@/lib/schemas/application'
-import { StatusBadge } from '@/components/admin/StatusBadge'
-import { Input } from '@/components/ui/input'
-import { Button } from '@/components/ui/button'
+import { readSeason } from '@/lib/season'
 
 export const dynamic = 'force-dynamic'
 
-interface PageProps {
-  searchParams: Promise<{ status?: string; q?: string }>
-}
+const first = (value: string | string[] | undefined) =>
+  (Array.isArray(value) ? value[0] : value) ?? ''
 
-async function getList({
-  statusParam,
-  q,
+export default async function AdminApplicationsPage({
+  searchParams,
 }: {
-  statusParam: string | undefined
-  q: string
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
-  const seasonYear = await getCurrentSeasonYear()
-  const filters: SQL[] = [eq(applications.seasonYear, seasonYear)]
+  const params = await searchParams
+  const view = parseView(first(params.view))
+  const query = first(params.q).slice(0, 40)
 
-  if (
-    statusParam &&
-    (APPLICATION_STATUS as readonly string[]).includes(statusParam)
-  ) {
-    filters.push(eq(applications.status, statusParam as ApplicationStatus))
-  }
-  if (q.length > 0) {
-    const like1 = `%${q}%`
-    const numQ = Number(q)
-    const orParts = [
-      like(applications.name, like1),
-      like(applications.email, like1),
-      like(applications.phone, like1),
-    ]
-    if (Number.isInteger(numQ) && numQ > 0) {
-      orParts.push(eq(applications.applicationNumber, numQ))
-    }
-    const orExpr = or(...orParts)
-    if (orExpr) filters.push(orExpr)
-  }
-
-  const rows = await db
-    .select()
-    .from(applications)
-    .where(and(...filters))
-    .orderBy(desc(applications.createdAt))
-    .all()
-
-  return { seasonYear, rows }
-}
-
-export default async function ApplicationsListPage({ searchParams }: PageProps) {
-  const { status, q } = await searchParams
-  const search = (q ?? '').trim()
-  const data = await getList({ statusParam: status, q: search })
+  const now = new Date()
+  const season = await readSeason(db, now)
+  const items = await listAdminApplications(db, season.seasonYear)
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <header className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+      <header className="mb-8">
         <div>
-          <p className="text-xs font-medium text-muted-foreground">
-            {data.seasonYear} 시즌
+          <p className="text-sm font-medium text-muted-foreground">
+            {`${season.seasonYear} 시즌`}
           </p>
-          <h1 className="mt-1 font-heading text-2xl font-bold tracking-tight">
-            신청 관리
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            전체 {data.rows.length}건
+          <h1 className="mt-1 font-heading text-2xl font-bold sm:text-3xl">신청 관리</h1>
+          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+            이번 시즌 신청입니다. 확정 뒤에 취소를 원하는 분이 있을 때 씁니다. 신청은
+            홈페이지에서만 받습니다. 입금 확인과 기한 지난 신청의 해제는 &lsquo;입금
+            대조&rsquo;에서 합니다.
           </p>
         </div>
       </header>
 
-      {/* 필터 */}
-      <form
-        method="get"
-        className="mb-4 flex flex-col gap-3 rounded-lg border border-border bg-card p-3 sm:flex-row sm:items-center"
-      >
-        <div className="flex flex-wrap gap-1.5">
-          <FilterChip label="전체" href="/admin/applications" active={!status} />
-          {APPLICATION_STATUS.map((s) => (
-            <FilterChip
-              key={s}
-              label={statusLabel(s)}
-              href={`/admin/applications?status=${s}`}
-              active={status === s}
-            />
-          ))}
-        </div>
-        <div className="flex flex-1 gap-2 sm:ml-auto sm:max-w-xs">
-          <Input
-            type="search"
-            name="q"
-            defaultValue={search}
-            placeholder="이름·이메일·전화·번호"
-            className="flex-1"
-          />
-          {status && (
-            <input type="hidden" name="status" defaultValue={status} />
-          )}
-          <Button type="submit" size="sm">
-            검색
-          </Button>
-        </div>
-      </form>
-
-      {/* 테이블 (desktop) */}
-      <div className="hidden overflow-x-auto rounded-lg border border-border bg-card md:block">
-        <table className="w-full text-sm">
-          <thead className="bg-muted/40 text-xs font-medium text-muted-foreground">
-            <tr>
-              <th className="px-3 py-2.5 text-left">#</th>
-              <th className="px-3 py-2.5 text-left">이름</th>
-              <th className="px-3 py-2.5 text-left">연락처</th>
-              <th className="px-3 py-2.5 text-left">구좌</th>
-              <th className="px-3 py-2.5 text-left">금액</th>
-              <th className="px-3 py-2.5 text-left">상태</th>
-              <th className="px-3 py-2.5 text-left">배정</th>
-              <th className="px-3 py-2.5 text-left">신청일</th>
-              <th className="px-3 py-2.5"></th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {data.rows.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={9}
-                  className="px-3 py-12 text-center text-sm text-muted-foreground"
-                >
-                  조건에 맞는 신청이 없습니다.
-                </td>
-              </tr>
-            ) : (
-              data.rows.map((a) => {
-                const plotNums: number[] = a.plotNumbers
-                  ? (JSON.parse(a.plotNumbers) as number[])
-                  : []
-                return (
-                  <tr
-                    key={a.id}
-                    className="transition hover:bg-muted/20"
-                  >
-                    <td className="px-3 py-2.5 font-mono font-medium">
-                      #{a.applicationNumber}
-                    </td>
-                    <td className="px-3 py-2.5">{a.name}</td>
-                    <td className="px-3 py-2.5 text-muted-foreground">
-                      <div>{a.phone}</div>
-                      <div className="text-xs">{a.email}</div>
-                    </td>
-                    <td className="px-3 py-2.5 whitespace-nowrap">
-                      {a.desiredCount}구좌
-                      <span className="ml-1 text-xs text-muted-foreground">
-                        ({a.desiredCount * 5}평)
-                      </span>
-                    </td>
-                    <td className="px-3 py-2.5 whitespace-nowrap">
-                      {formatKrw(a.totalPriceKrw)}
-                    </td>
-                    <td className="px-3 py-2.5">
-                      <StatusBadge status={a.status} />
-                    </td>
-                    <td className="px-3 py-2.5">
-                      {plotNums.length > 0 ? (
-                        <span className="font-mono text-xs">
-                          {plotNums.map((n) => `#${n}`).join(', ')}
-                        </span>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">—</span>
-                      )}
-                    </td>
-                    <td className="px-3 py-2.5 whitespace-nowrap text-xs text-muted-foreground">
-                      {format(a.createdAt, 'MM-dd HH:mm', { locale: ko })}
-                    </td>
-                    <td className="px-3 py-2.5 text-right">
-                      <Link
-                        href={`/admin/applications/${a.id}`}
-                        className="text-xs font-medium text-brand-700 hover:underline"
-                      >
-                        상세 →
-                      </Link>
-                    </td>
-                  </tr>
-                )
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {/* 카드 (mobile) */}
-      <div className="space-y-3 md:hidden">
-        {data.rows.length === 0 ? (
-          <p className="rounded-lg border border-border bg-card p-6 text-center text-sm text-muted-foreground">
-            조건에 맞는 신청이 없습니다.
-          </p>
-        ) : (
-          data.rows.map((a) => {
-            const plotNums: number[] = a.plotNumbers
-              ? (JSON.parse(a.plotNumbers) as number[])
-              : []
-            return (
-              <Link
-                key={a.id}
-                href={`/admin/applications/${a.id}`}
-                className="block rounded-lg border border-border bg-card p-4 shadow-sm transition touch-manipulation hover:bg-accent"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="font-mono text-sm font-bold">
-                      #{a.applicationNumber} · {a.name}
-                    </p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      {a.phone} · {a.desiredCount}구좌 ({a.desiredCount * 5}평)
-                    </p>
-                  </div>
-                  <StatusBadge status={a.status} />
-                </div>
-                {plotNums.length > 0 && (
-                  <p className="mt-2 font-mono text-xs text-muted-foreground">
-                    배정 구획 {plotNums.map((n) => `#${n}`).join(', ')}
-                  </p>
-                )}
-                <p className="mt-2 flex items-center justify-between text-xs">
-                  <span className="text-muted-foreground">
-                    {format(a.createdAt, 'MM-dd HH:mm', { locale: ko })}
-                  </span>
-                  <span className="font-medium">{formatKrw(a.totalPriceKrw)}</span>
-                </p>
-              </Link>
-            )
-          })
-        )}
-      </div>
+      <ApplicationList
+        key={`${view}|${query}`}
+        items={items}
+        refundDeadline={season.refundDeadline}
+        now={now.getTime()}
+        initialQuery={query}
+        initialView={view}
+      />
     </div>
   )
-}
-
-function FilterChip({
-  label,
-  href,
-  active,
-}: {
-  label: string
-  href: string
-  active: boolean
-}) {
-  return (
-    <Link
-      href={href}
-      className={
-        active
-          ? 'rounded-md bg-brand-500 px-3 py-1 text-xs font-medium text-white'
-          : 'rounded-md border border-border bg-background px-3 py-1 text-xs font-medium text-muted-foreground hover:bg-accent'
-      }
-    >
-      {label}
-    </Link>
-  )
-}
-
-function statusLabel(s: ApplicationStatus): string {
-  return {
-    PENDING: '입금대기',
-    PAID: '배정대기',
-    CONFIRMED: '완료',
-    REJECTED: '거절',
-    CANCELLED: '취소',
-  }[s]
 }

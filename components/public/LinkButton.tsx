@@ -19,6 +19,16 @@ interface LinkButtonProps extends LinkProps {
 }
 
 /**
+ * 손가락으로 누르기 쉬운 높이. 공개 화면은 어르신이 휴대폰으로 누른다(8단계 사용성 점검).
+ * 글자 버튼은 44px(h-11) 이상, 큰 버튼은 48px(h-12). className 으로 더 키울 수 있다.
+ */
+const TOUCH_SIZE: Partial<Record<Size, string>> = {
+  default: 'h-11 px-4 text-base',
+  sm: 'h-11 px-4 text-sm',
+  lg: 'h-12 px-5 text-base',
+}
+
+/**
  * shadcn base-nova Button이 asChild를 지원하지 않으므로,
  * Link에 buttonVariants 클래스를 직접 적용하는 헬퍼.
  *
@@ -34,7 +44,8 @@ export function LinkButton({
 }: LinkButtonProps) {
   return (
     <Link
-      className={cn(buttonVariants({ variant, size }), className)}
+      data-slot="button"
+      className={cn(buttonVariants({ variant, size }), TOUCH_SIZE[size], className)}
       {...props}
     >
       {children}

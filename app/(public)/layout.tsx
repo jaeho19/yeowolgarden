@@ -3,7 +3,7 @@ import { Footer } from '@/components/public/Footer'
 import { MobileBottomCTA } from '@/components/public/MobileBottomCTA'
 
 /**
- * 공개 영역 (홈/분양/소개/FAQ 등) 공통 레이아웃.
+ * 공개 영역 (홈/참여 안내/소개/FAQ 등) 공통 레이아웃.
  * Route Group (public) — URL에 영향 없음.
  */
 export default function PublicLayout({

@@ -1,7 +1,12 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+
+import { ApplyButton } from '@/components/public/ApplyButton'
 import { LinkButton } from '@/components/public/LinkButton'
+import { PageHero } from '@/components/public/PageHero'
+import { PageSection } from '@/components/public/PageSection'
+import { WalkMap } from '@/components/public/WalkMap'
+import { WALK_STEPS } from '@/lib/walk-film'
 
 export const metadata: Metadata = {
   title: '오시는 길 — 경기 부천시 오정구 여월동 112',
@@ -28,167 +33,129 @@ const CAR_GUIDE = [
   },
 ] as const
 
+const MAP_LINKS = [
+  { href: NAVER_DIRECTIONS, label: '네이버 지도' },
+  { href: KAKAO_MAP_URL, label: '카카오맵' },
+  { href: TMAP_URL, label: 'T-map (모바일)' },
+] as const
+
+const VISIT_NOTES = [
+  '매일 오전 6시부터 오후 8시까지 들어오실 수 있습니다. 그 밖의 시간에는 출입문을 번호 자물쇠로 잠급니다. 마지막에 나오시는 분이 문을 닫아 주세요.',
+  '퇴비와 삽, 호미 같은 농기구는 농장이 지원합니다. 모종은 직접 준비해 주세요. 편한 옷과 장갑, 모자를 권합니다.',
+  '반려동물은 데려오실 수 있습니다. 목줄을 꼭 해 주세요.',
+  '농장 안에서는 담배를 피우실 수 없습니다. 불을 쓰는 조리도 하실 수 없고, 도시락은 쉼터에서 드실 수 있습니다.',
+  '개인 쓰레기는 모두 집으로 가져가 주세요.',
+] as const
+
 export default function AccessPage() {
   return (
     <>
-      {/* Hero — 풀폭 사진 + 명조 표제 + 정보 띠 (홈 Hero와 동일 패턴) */}
-      <section className="relative bg-background" aria-labelledby="access-hero-heading">
-        <div className="relative h-[50vh] min-h-[380px] w-full overflow-hidden bg-muted sm:h-[58vh] sm:min-h-[460px]">
-          <Image
-            src="/gallery/KakaoTalk_20260516_150830179_07.jpg"
-            alt="여월농장 가는 길"
-            fill
-            sizes="100vw"
-            priority
-            quality={85}
-            className="editorial-photo object-cover"
-          />
-          <div
-            aria-hidden
-            className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/65 via-black/25 to-transparent"
-          />
-          <div className="absolute inset-x-0 bottom-0">
-            <div className="mx-auto max-w-7xl px-4 pb-10 sm:px-6 sm:pb-14 lg:px-8 lg:pb-16">
-              <p className="text-sm font-medium text-white/90">오시는 길</p>
-              <h1
-                id="access-hero-heading"
-                className="mt-3 max-w-3xl font-heading text-display font-bold leading-[1.08] tracking-tight text-white"
-              >
-                서울에서 30분,
-                <br />
-                부천 여월동
-              </h1>
+      {/* 약도가 놓인 연초록 면이 아래 '역에서 걸어오는 길'로 이어진다 */}
+      <PageHero
+        id="access-hero-heading"
+        name="오시는 길"
+        title={['서울에서 30분,', '부천 여월동']}
+        media={
+          <div className="bg-brand-50 px-4 pt-6 sm:px-6 lg:h-full lg:px-10 lg:pt-10 lg:pb-2">
+            <div className="mx-auto max-w-[36rem]">
+              <WalkMap />
+              <p className="mt-4 text-lg font-semibold text-pretty text-brand-700">
+                부천종합운동장역 7호선 5번 출구에서{' '}
+                <span className="whitespace-nowrap">약 900m · 도보 약 12분</span>
+              </p>
             </div>
           </div>
-        </div>
-
-        <div className="border-b border-border bg-background">
-          <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-            <dl className="grid grid-cols-2 gap-x-8 gap-y-1.5 text-sm sm:gap-x-12">
-              <dt className="text-muted-foreground">주소</dt>
-              <dt className="text-muted-foreground">자가용</dt>
-              <dd className="font-medium text-foreground">{FARM_ADDRESS}</dd>
-              <dd className="font-medium text-foreground">서울 30분</dd>
-            </dl>
+        }
+      >
+        <dl className="mt-7 flex flex-wrap gap-x-10 gap-y-4">
+          <div>
+            <dt className="text-sm text-muted-foreground">주소</dt>
+            <dd className="text-base font-semibold text-foreground">{FARM_ADDRESS}</dd>
           </div>
-        </div>
-      </section>
-
-      {/* 길찾기 버튼 3종 + 도보 약도 */}
-      <section className="py-10" aria-labelledby="map-heading">
-        <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-          <h2 id="map-heading" className="sr-only">
-            길찾기와 도보 약도
-          </h2>
-
-          {/* 길찾기 3종 — 모바일 세로 스택, 데스크탑 3열 균등 */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <LinkButton
-              href={NAVER_DIRECTIONS}
-              target="_blank"
-              rel="noreferrer"
-              size="lg"
-              variant="outline"
-            >
-              네이버 지도
-            </LinkButton>
-            <LinkButton
-              href={KAKAO_MAP_URL}
-              target="_blank"
-              rel="noreferrer"
-              size="lg"
-              variant="outline"
-            >
-              카카오맵
-            </LinkButton>
-            <LinkButton
-              href={TMAP_URL}
-              target="_blank"
-              rel="noreferrer"
-              size="lg"
-              variant="outline"
-            >
-              T-map (모바일)
-            </LinkButton>
+          <div>
+            <dt className="text-sm text-muted-foreground">자가용</dt>
+            <dd className="text-base font-semibold text-foreground">서울 30분</dd>
           </div>
-
-          {/* 도보 약도 — 부천종합운동장역 7호선 5번 출구 → 여월농장 약 900m */}
-          <figure className="mt-6 overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-            <Image
-              src="/access-walking-map.png"
-              alt="부천종합운동장역 7호선 5번 출구에서 여월농장까지 도보 약 900m 약도"
-              width={1110}
-              height={1021}
-              sizes="(max-width: 1024px) 100vw, 1024px"
-              className="h-auto w-full"
-            />
-            <figcaption className="border-t border-border bg-secondary px-4 py-3 text-sm text-muted-foreground">
-              부천종합운동장역 7호선 5번 출구에서 약 900m · 도보 약 12분
-            </figcaption>
-          </figure>
+        </dl>
+        <div className="mt-8 flex flex-wrap gap-3">
+          {MAP_LINKS.map((link) => (
+            <LinkButton
+              key={link.label}
+              href={link.href}
+              target="_blank"
+              rel="noreferrer"
+              size="lg"
+              variant="outline"
+            >
+              {link.label}
+            </LinkButton>
+          ))}
         </div>
-      </section>
+      </PageHero>
 
-      {/* 자가용 안내 */}
-      <section className="py-12" aria-labelledby="car-heading">
-        <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-          <h2 id="car-heading" className="font-heading text-h2 font-bold leading-tight tracking-tight text-foreground">
-            자가용으로
-          </h2>
-          <ul className="mt-5 space-y-3">
-            {CAR_GUIDE.map((g) => (
-              <li
-                key={g.from}
-                className="flex flex-col gap-1 rounded-lg border border-border bg-card p-4 shadow-sm sm:flex-row sm:gap-4"
-              >
-                <span className="font-semibold sm:w-44 shrink-0">{g.from}</span>
-                <span className="text-sm text-muted-foreground">{g.via}</span>
-              </li>
+      <PageSection id="walk-heading" title="역에서 걸어오는 길" tone="leaf" className="lg:pt-20">
+        <ol className="grid gap-x-10 gap-y-7 sm:grid-cols-2">
+          {WALK_STEPS.map((step, i) => (
+            <li key={step.title} className="grid grid-cols-[2.25rem_1fr] items-baseline">
+              <span className="font-heading text-xl font-bold tabular-nums text-brand-700">
+                {i + 1}
+              </span>
+              <span>
+                <span className="block text-base font-semibold text-foreground">{step.title}</span>
+                <span className="mt-0.5 block text-base leading-relaxed text-pretty text-foreground">
+                  {step.text}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      </PageSection>
+
+      <PageSection
+        id="car-heading"
+        title="자가용으로"
+        lead={
+          <>
+            {CAR_GUIDE.map((guide) => (
+              <p key={guide.from}>
+                <span className="block font-semibold text-foreground">{guide.from}</span>
+                <span className="mt-1 block text-foreground">{guide.via}</span>
+              </p>
             ))}
-          </ul>
-          <p className="mt-4 text-sm text-muted-foreground">
-            ⓘ 농원 입구에 무료 주차장 (약 20대 수용). 주말 오전 10시 전 권장.
-          </p>
+            <p className="mt-5">
+              농원 입구에 무료 주차장이 있습니다. 약 20대를 댈 수 있고, 주말 오전에는 붐빕니다.
+            </p>
+          </>
+        }
+      >
+        <figure>
+          <Image
+            src="/access-driving-approach.png"
+            alt="부천종합운동장 사거리에서 여월농장으로 들어오는 방향을 파란 화살표 ①②로 표시한 사진"
+            width={1736}
+            height={906}
+            sizes="(max-width: 1023px) 100vw, 780px"
+            quality={85}
+            className="h-auto w-full rounded-xl"
+          />
+          <figcaption className="mt-3 text-base font-medium text-foreground">
+            부천종합운동장 사거리에서 화살표 ① → ② 방향으로 진입
+          </figcaption>
+        </figure>
+      </PageSection>
 
-          {/* 진입 방향 사진 — 부천종합운동장 사거리에서 농장 방향 (① → ②) */}
-          <figure className="mt-6 overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-            <Image
-              src="/access-driving-approach.png"
-              alt="부천종합운동장 사거리에서 여월농장으로 들어오는 방향을 파란 화살표 ①②로 표시한 사진"
-              width={1736}
-              height={906}
-              sizes="(max-width: 1024px) 100vw, 1024px"
-              className="h-auto w-full"
-            />
-            <figcaption className="border-t border-border bg-secondary px-4 py-3 text-sm text-muted-foreground">
-              부천종합운동장 사거리에서 화살표 ① → ② 방향으로 진입
-            </figcaption>
-          </figure>
+      <PageSection id="visit-heading" title="방문 시 안내사항" tone="warm">
+        <ul className="max-w-[40em] space-y-4 text-base leading-relaxed text-pretty text-foreground">
+          {VISIT_NOTES.map((note) => (
+            <li key={note} className="relative pl-5 before:absolute before:top-[0.72em] before:left-0 before:size-1.5 before:rounded-full before:bg-brand-500">
+              {note}
+            </li>
+          ))}
+        </ul>
+        <div className="mt-10 hidden md:block">
+          <ApplyButton />
         </div>
-      </section>
-
-      {/* 주의사항 */}
-      <section className="py-12">
-        <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-          <Alert>
-            <AlertTitle>방문 시 안내사항</AlertTitle>
-            <AlertDescription>
-              <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
-                <li>주말·공휴일 오전 10시 ~ 오후 5시 운영 (시즌 중 상시 출입 가능)</li>
-                <li>편한 옷·장갑·모자 착용 권장. 농기구(호미·삽·물뿌리개 등)는 본인이 지참해주세요.</li>
-                <li>반려동물 동반은 가능하나, 다른 분에게 피해 없도록 리드줄 필수.</li>
-                <li>흡연·취사는 지정 장소에서만. 화재 위험 주의.</li>
-              </ul>
-            </AlertDescription>
-          </Alert>
-
-          <div className="mt-8 text-center">
-            <LinkButton href="/apply" size="lg">
-              분양 신청하기 →
-            </LinkButton>
-          </div>
-        </div>
-      </section>
+      </PageSection>
     </>
   )
 }

@@ -1,18 +1,22 @@
-import { AdminSidebar } from '@/components/admin/AdminSidebar'
+import { redirect } from 'next/navigation'
+
 import { AdminMobileNav } from '@/components/admin/AdminMobileNav'
+import { AdminSidebar } from '@/components/admin/AdminSidebar'
+import { auth } from '@/lib/auth'
+import { isAdminSession } from '@/lib/session-role'
 
 /**
- * /admin/* 공통 레이아웃.
- * /admin/login은 자체 레이아웃을 사용하므로 여기서 분기 처리는 하지 않고,
- * 로그인 페이지가 자체 <main>로 전체 화면을 차지하도록 한다.
- *
- * 인증 검사는 middleware.ts가 처리. 여기서는 UI만.
+ * /admin/* 공통 레이아웃 (로그인 화면 제외).
+ * proxy.ts가 먼저 막지만, 여기서도 어드민 세션인지 한 번 더 확인한다.
  */
-export default function AdminLayout({
+export default async function AdminLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
+  const session = await auth()
+  if (!isAdminSession(session)) redirect('/admin/login')
+
   return (
     <div className="flex min-h-screen flex-col bg-background md:flex-row">
       <AdminMobileNav />

@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>여월농장 시안 나, 한 시즌 타임랩스</title>
+<meta name="claude:search" content="여월농장 첫 화면 시안. 5평 텃밭 하나가 4월 2일부터 11월 30일까지 자라는 모습을 30초 타임랩스로 보여 준다. 날짜 막대를 끌어 원하는 날로 옮길 수 있다. Three.js 작물 성장 애니메이션 프로토타입.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>:root{color-scheme:light;--paper:#fbfaf5;--warm:#f4f0e6;--ink:#1b1913;--soft:#5d594f;--leaf:#4d6a2e;--leaf7:#334b1d;--leaf2:#cfd9bb;--soil:#8b5a34;--line:#e2ddcf}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 "Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;word-break:keep-all;overflow-x:clip;font-feature-settings:"tnum"}
+h1,h2,h3{font-family:"Gowun Batang","Noto Serif KR",serif;font-weight:700;line-height:1.22;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h1{font-size:clamp(2.5rem,5.2vw,4.6rem)}h2{font-size:clamp(1.75rem,3vw,2.5rem)}
+p{margin:0}a{color:inherit}button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #8fae5f;outline-offset:2px}
+.head{position:relative;z-index:5;display:flex;align-items:center;gap:28px;height:64px;padding:0 max(4vw,16px);background:var(--paper);border-bottom:1px solid var(--line)}
+.head b{font:700 1.35rem "Gowun Batang",serif}.head nav{display:flex;gap:22px;margin-left:auto;font-size:16px}.head nav a{text-decoration:none;color:var(--soft)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:8px;border:1px solid var(--leaf);background:var(--leaf);color:#fdfcf6;font-weight:600;text-decoration:none;white-space:nowrap}
+.btn.line{background:#fffef9;color:var(--ink);border-color:#cfc9b8}.head .btn{min-height:44px;padding:0 16px;font-size:16px}
+.note{background:var(--leaf7);color:#f2f3e6;font-size:15px;padding:9px max(4vw,16px)}.note a{color:#fff}
+footer{border-top:1px solid var(--line);background:var(--warm);padding:28px max(4vw,16px);font-size:15px;color:var(--soft)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:#bdb7a4}input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:#bdb7a4}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-10px;border-radius:50%;background:var(--leaf);border:3px solid #fffef9;box-shadow:0 1px 4px #0005}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--leaf);border:3px solid #fffef9}
+@media(max-width:900px){.head nav{display:none}.head .btn{margin-left:auto}}
+
+.hero{height:min(calc(100vh - 106px),900px);min-height:620px;display:flex;flex-direction:column}.view{position:relative;flex:1;overflow:hidden;background:#b9cfdc}
+#stage{position:absolute;inset:0;width:100%;height:100%;display:block}
+.copy{position:absolute;left:max(4vw,16px);top:clamp(24px,6vh,60px);color:#fffef6;text-shadow:0 1px 14px #10201acc}.copy p{font-size:19px;margin-top:14px;max-width:23em}
+.view::after{content:'';position:absolute;inset:0 0 40%;background:linear-gradient(#12283a66,#12283a00);pointer-events:none}.copy,.date{z-index:2}.bar{z-index:3}
+.date{position:absolute;right:max(4vw,16px);top:clamp(24px,6vh,60px);text-align:right;color:#fffef6;text-shadow:0 1px 14px #10201acc;line-height:1.15}.date b{font:700 clamp(2rem,4vw,3.4rem) "Gowun Batang",serif;display:block}.date span{font-size:17px}
+.bar{position:relative;background:#fffef9;border-top:1px solid var(--line);padding:14px max(4vw,16px) 16px}
+.cap{display:flex;gap:18px;align-items:center;min-height:56px}.cap p{font-size:19px;font-weight:600;line-height:1.4}.cap .btn{min-width:112px}
+.track{position:relative;margin-top:4px}.bars{position:relative;height:68px;margin:0 12px}.bars i{position:absolute;height:20px;border-radius:4px;font:600 13px/20px 'Pretendard Variable',sans-serif;padding-left:7px;overflow:hidden;white-space:nowrap}
+.months{display:flex;margin:-6px 12px 0;font-size:15px;color:var(--soft)}.months span{flex:var(--n)}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:20px 40px;align-items:center;padding:34px max(4vw,16px);border-top:1px solid var(--line)}.facts span{display:block;color:var(--soft);font-size:16px}.facts b{font-size:19px;font-weight:600}
+.how{background:var(--warm);padding:clamp(40px,6vw,80px) max(4vw,16px);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px 60px}.how p+p{margin-top:12px}
+@media(max-width:900px){.hero{height:calc(100svh - 130px);min-height:560px}.copy h1{font-size:2.15rem}.copy p{display:none}.date{top:auto;bottom:12px}.date b{font-size:2rem}.cap{gap:12px;min-height:76px}.cap p{font-size:17px;order:2}.cap .btn{min-width:84px;padding:0 12px}.months{font-size:13px}.facts{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.facts .btn{grid-column:1/-1}.facts b{font-size:17px}.how{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<div class="note">시안 나. 한 시즌 타임랩스 — 3D로 그린 예시이며 실제 촬영이 아닙니다. <a href="index.html">비교 화면으로 돌아가기</a></div>
+<header class="head"><b>여월농장</b><nav><a>참여 안내</a><a>오시는 길</a><a>농원 소개</a><a>갤러리</a><a>공지</a></nav><a class="btn">자리 고르기</a></header>
+<main><section class="hero"><div class="view"><canvas id="stage" role="img" aria-label="5평 텃밭이 봄부터 늦가을까지 자라는 3D 타임랩스"></canvas>
+<div class="copy"><h1>다섯 평이<br>한 해 동안 하는 일</h1><p>4월 2일에 문을 열고 11월 30일에 닫습니다.</p></div>
+<div class="date" aria-hidden="true"><b id="date"></b><span id="nth"></span></div></div>
+<div class="bar"><div class="cap"><button class="btn line" id="play">멈춤</button><p id="cap" aria-live="off"></p></div>
+<div class="track"><div class="bars" id="bars" aria-hidden="true"></div><input type="range" id="day" min="0" max="242" step="0.1" value="0" aria-label="날짜"><div class="months" aria-hidden="true"><span style="--n:29">4월</span><span style="--n:31">5월</span><span style="--n:30">6월</span><span style="--n:31">7월</span><span style="--n:31">8월</span><span style="--n:30">9월</span><span style="--n:31">10월</span><span style="--n:30">11월</span></div></div></div></section>
+<section class="facts"><div><span>시즌</span><b>4월 — 11월</b></div><div><span>규모</span><b>125구획, 3평과 5평</b></div><div><span>참여비</span><b>3평 10만 원<br>5평 15만 원</b></div><a class="btn">자리 고르기</a></section>
+<section class="how"><h2>다음 시즌부터는<br>진짜 영상으로 바꿉니다</h2><div><p>지금은 3D로 그린 그림입니다. 개장 전에 농장 한쪽에 카메라를 고정해 두고 하루에 몇 장씩 찍으면, 2027년 시즌이 끝날 때 여월농장의 진짜 한 해가 생깁니다. 그때부터 이 자리에 실제 영상을 넣습니다.</p><p>작물과 날짜는 중부지방의 일반적인 텃밭을 기준으로 잡은 예시입니다. 운영자가 농장 일정에 맞춰 고칠 수 있습니다.</p></div></section></main>
+<footer>여월농장 · 경기도 부천시 오정구 여월동 112</footer>
+<script>// 여월농장 3D 부품: 작물, 나무, 비닐하우스, 팻말, 대야, 물뿌리개. A안과 B안이 함께 쓴다.
+window.makeParts = function (THREE) {
+  const V = THREE.Vector3, M4 = THREE.Matrix4, C = THREE.Color
+  function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
+  const wind = { value: 0 }
+
+  // 삼각형을 한 덩어리로 모은다
+  class Mix {
+    constructor() { this.p = []; this.c = []; this.i = [] }
+    add(pos, col, idx, m) {
+      const o = this.p.length / 3, v = new V()
+      for (let k = 0; k < pos.length; k += 3) { v.set(pos[k], pos[k + 1], pos[k + 2]); if (m) v.applyMatrix4(m); this.p.push(v.x, v.y, v.z) }
+      for (const x of col) this.c.push(x)
+      for (const x of idx) this.i.push(x + o)
+      return this
+    }
+    geo(g, color, m, shade) {
+      const pos = g.attributes.position.array, n = pos.length / 3, col = [], c = new C(color)
+      let lo = 1e9, hi = -1e9
+      for (let k = 1; k < pos.length; k += 3) { lo = Math.min(lo, pos[k]); hi = Math.max(hi, pos[k]) }
+      for (let k = 0; k < n; k++) { const s = shade ? 1 - shade * (1 - (pos[k * 3 + 1] - lo) / (hi - lo || 1)) : 1; col.push(c.r * s, c.g * s, c.b * s) }
+      const idx = g.index ? Array.from(g.index.array) : Array.from({ length: n }, (_, k) => k)
+      return this.add(pos, col, idx, m)
+    }
+    build() {
+      const g = new THREE.BufferGeometry()
+      g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3))
+      g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3))
+      g.setIndex(this.i); g.computeVertexNormals(); return g
+    }
+  }
+
+  // 잎 한 장. 밑동이 원점이고 +z 로 뻗는다
+  function leaf(o, r) {
+    const nx = o.nx || 4, ny = o.ny || 6, pos = [], col = [], idx = []
+    const base = new C(o.base), tip = new C(o.tip), rib = new C(o.rib || o.tip), c = new C()
+    const ph = r() * 9
+    for (let j = 0; j <= ny; j++) {
+      const t = j / ny
+      const w = o.wid * Math.pow(Math.sin(Math.PI * Math.min(1, Math.pow(t, o.belly || 0.8) * 0.93 + 0.05)), 0.75)
+      const a = o.rise - o.bend * t
+      const z = o.len * t * Math.cos(a), y = o.len * t * Math.sin(a)
+      for (let i = 0; i <= nx; i++) {
+        const u = (i / nx) * 2 - 1, e = Math.abs(u)
+        const ruf = (o.ruf || 0) * e * e * Math.sin(t * 17 + u * 3 + ph) * o.len * 0.09
+        pos.push(u * w * 0.5, y + (o.cup || 0) * e * e * w * 0.5 + ruf, z + ruf * 0.4)
+        c.copy(base).lerp(tip, Math.min(1, t * 0.75 + e * 0.3)); if (e < 0.2) c.lerp(rib, 0.55)
+        col.push(c.r, c.g, c.b)
+      }
+    }
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, d = a + nx + 1, e = d + 1; idx.push(a, d, b, b, d, e) }
+    return [pos, col, idx]
+  }
+  const rotY = (a, x = 0, y = 0, z = 0) => new M4().makeRotationY(a).setPosition(x, y, z)
+
+  // 상추: 바깥잎이 눕고 속잎이 선다
+  function lettuce(seed, o = {}) {
+    const r = rng(seed), m = new Mix(), n = o.n || 17
+    for (let k = 0; k < n; k++) {
+      const q = k / (n - 1), len = 0.17 - 0.085 * q
+      m.add(...leaf({ len, wid: len * 1.02, rise: 0.35 + q * 1.0, bend: 0.75 - q * 0.6, cup: 0.35, ruf: 1.5, nx: o.nx || 6, ny: o.ny || 6, base: o.base || '#a9c46a', tip: o.tip || '#5f9a35', rib: '#cfdc9c' }, r), rotY(k * 2.4 + r() * 0.3, 0, 0.012 + q * 0.02, 0))
+    }
+    return m.build()
+  }
+  // 배추: 겉잎 + 속이 찬 포기
+  function cabbage(seed, o = {}) {
+    const r = rng(seed), m = new Mix(), n = o.n || 19
+    for (let k = 0; k < n; k++) {
+      const q = k / (n - 1), len = 0.31 - 0.07 * q
+      m.add(...leaf({ len, wid: len * 0.82, rise: 0.42 + q * 0.75, bend: 0.6 - q * 1.55, cup: 0.42 + q * 0.3, ruf: 0.9, nx: o.nx || 6, ny: o.ny || 6, base: '#dfe7bd', tip: '#4f8634', rib: '#eef0d8' }, r), rotY(k * 2.4 + r() * 0.2, 0, 0.01, 0))
+    }
+    const g = new THREE.SphereGeometry(0.095, 14, 10); g.scale(1, 1.3, 1); g.translate(0, 0.13, 0)
+    m.geo(g, '#a5c069', null, 0.4)
+    return m.build()
+  }
+  // 덤불형: 고추, 가지, 깻잎. 열매는 따로 돌려준다
+  function bush(seed, o) {
+    const r = rng(seed), m = new Mix(), f = new Mix(), stem = new THREE.CylinderGeometry(0.006, 0.011, 1, 5); stem.translate(0, 0.5, 0)
+    m.geo(stem, o.stem || '#6f8a3f', new M4().makeScale(1, o.h * 0.9, 1))
+    for (let k = 0; k < o.leaves; k++) {
+      const t = 0.2 + 0.8 * (k / o.leaves), a = k * 2.4 + r() * 0.6, y = o.h * t, sp = o.spread * Math.sin(Math.PI * Math.min(0.93, 0.18 + t * 0.72)) * (0.55 + r() * 0.6)
+      const len = o.len * (0.75 + r() * 0.5) * (1.1 - t * 0.35)
+      m.add(...leaf({ len, wid: len * o.ratio, rise: 0.25 + r() * 0.5, bend: 0.9, cup: 0.15, ruf: o.ruf || 0.2, nx: 2, ny: 4, base: o.base, tip: o.tip, rib: o.rib, belly: 0.7 }, r), rotY(a, Math.sin(a) * sp * 0.55, y, Math.cos(a) * sp * 0.55))
+    }
+    for (let k = 0; k < (o.fruits || 0); k++) {
+      const a = r() * 6.28, y = o.h * (0.35 + r() * 0.45), d = o.spread * (0.62 + r() * 0.42)
+      const g = new THREE.CapsuleGeometry(o.fr, o.fl, 3, 7)
+      m && f.geo(g, '#ffffff', new M4().makeRotationZ((r() - 0.5) * 0.7).setPosition(Math.sin(a) * d, y - o.fl * 0.5, Math.cos(a) * d), 0.25)
+    }
+    return { plant: m.build(), fruit: o.fruits ? f.build() : null }
+  }
+  // 덩굴형: 방울토마토, 오이. 지주를 타고 오른다
+  function vine(seed, o) {
+    const r = rng(seed), m = new Mix(), f = new Mix(), stem = new THREE.CylinderGeometry(0.007, 0.012, 1, 5); stem.translate(0, 0.5, 0)
+    m.geo(stem, '#73904a', new M4().makeScale(1, o.h, 1))
+    for (let k = 0; k < o.nodes; k++) {
+      const t = (k + 0.6) / o.nodes, a = k * 2.4 + r() * 0.5, y = o.h * t
+      for (let s = 0; s < o.per; s++) {
+        const len = o.len * (0.8 + r() * 0.4) * (1.1 - t * 0.45), b = a + (s - (o.per - 1) / 2) * 0.55, d = 0.02 + s * 0.012
+        m.add(...leaf({ len, wid: len * o.ratio, rise: 0.3 + r() * 0.3, bend: 1.15, cup: 0.1, ruf: o.ruf || 0.5, nx: 2, ny: 4, base: o.base, tip: o.tip, rib: o.rib, belly: 0.6 }, r), rotY(b, Math.sin(b) * d, y, Math.cos(b) * d))
+      }
+      if (t > 0.18 && t < 0.86 && k % 2 === 0) for (let q = 0; q < o.cluster; q++) {
+        const g = o.fl ? new THREE.CapsuleGeometry(o.fr, o.fl, 3, 7) : new THREE.SphereGeometry(o.fr, 8, 6)
+        f.geo(g, '#ffffff', rotY(0, Math.sin(a + 1) * 0.15 + (r() - 0.5) * 0.055, y - q * o.fr * 1.35, Math.cos(a + 1) * 0.15 + (r() - 0.5) * 0.055), 0.2)
+      }
+    }
+    return { plant: m.build(), fruit: f.build() }
+  }
+  const CROPS = {
+    상추: () => ({ plant: lettuce(3) }),
+    적상추: () => ({ plant: lettuce(5, { base: '#8ea254', tip: '#6a2f38' }) }),
+    배추: () => ({ plant: cabbage(4) }),
+    고추: () => ({ ...bush(7, { h: 0.72, leaves: 60, spread: 0.3, len: 0.13, ratio: 0.46, base: '#4f8238', tip: '#3c7030', rib: '#7da653', fruits: 20, fr: 0.014, fl: 0.095 }), fruitColor: ['#4c8a34', '#c3261c'], stake: 0.95 }),
+    가지: () => ({ ...bush(9, { h: 0.68, leaves: 44, spread: 0.34, len: 0.2, ratio: 0.62, base: '#64804a', tip: '#4d7040', rib: '#7a5c86', stem: '#5a3f61', fruits: 6, fr: 0.024, fl: 0.12 }), fruitColor: ['#7c5a94', '#3a1f4d'], stake: 0.95 }),
+    깻잎: () => ({ plant: bush(11, { h: 0.62, leaves: 58, spread: 0.32, len: 0.155, ratio: 0.82, base: '#6b9b48', tip: '#4f8a38', rib: '#93b468', ruf: 0.5 }).plant }),
+    방울토마토: () => ({ ...vine(13, { h: 1.3, nodes: 15, per: 4, len: 0.19, ratio: 0.45, base: '#4d7c38', tip: '#3f7132', rib: '#769c50', fr: 0.026, cluster: 6 }), fruitColor: ['#86ad4e', '#d8341f'], stake: 1.55 }),
+    오이: () => ({ ...vine(15, { h: 1.35, nodes: 14, per: 2, len: 0.2, ratio: 0.95, base: '#5f8f42', tip: '#487f35', rib: '#86a95a', fr: 0.022, fl: 0.17, cluster: 1 }), fruitColor: ['#7fae4a', '#3f7a2e'], stake: 1.55 }),
+  }
+
+  function leafMat(o = {}) {
+    const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.72, metalness: 0, emissive: '#2c4a14', emissiveIntensity: 0.22, ...o })
+    m.onBeforeCompile = (s) => {
+      s.uniforms.uWind = wind
+      s.vertexShader = 'uniform float uWind;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        #ifdef USE_INSTANCING
+          float wx = instanceMatrix[3][0] * 1.7 + instanceMatrix[3][2] * 1.1;
+        #else
+          float wx = position.x;
+        #endif
+        float wk = position.y * position.y;
+        transformed.x += sin(uWind * 1.9 + wx) * wk * ${(o.sway ?? 0.035).toFixed(4)};
+        transformed.z += cos(uWind * 1.4 + wx * 1.3) * wk * ${((o.sway ?? 0.035) * 0.7).toFixed(4)};`)
+    }
+    delete m.sway
+    return m
+  }
+
+  // 활엽수: 덩어리 여러 개를 합친다. 높이는 대략 1
+  function tree(seed, detail = 2) {
+    const r = rng(seed), m = new Mix(), blobs = [[0, 0.62, 0, 0.3], [0.17, 0.5, 0.08, 0.23], [-0.16, 0.52, 0.1, 0.22], [0.02, 0.5, -0.19, 0.22], [0.05, 0.8, 0.02, 0.2]]
+    for (const [x, y, z, s] of blobs) {
+      const g = new THREE.IcosahedronGeometry(1, detail), p = g.attributes.position
+      for (let i = 0; i < p.count; i++) {
+        const a = p.getX(i), b = p.getY(i), c = p.getZ(i)
+        const d = 1 + 0.13 * Math.sin(a * 5 + seed) * Math.cos(b * 4 + seed * 2) + 0.1 * Math.sin(c * 7 + a * 3) + 0.05 * Math.sin(b * 13 + c * 11)
+        p.setXYZ(i, a * d, b * d * 0.88, c * d)
+      }
+      m.geo(g, '#ffffff', new M4().makeScale(s, s, s).setPosition(x + (r() - 0.5) * 0.06, y, z), 0.5)
+    }
+    const t = new THREE.CylinderGeometry(0.018, 0.03, 0.42, 5); t.translate(0, 0.21, 0); m.geo(t, '#6d5a48')
+    const g = m.build(); if (detail < 3) g.computeVertexNormals(); return g
+  }
+  // 메타세쿼이아 같은 뾰족한 나무
+  function conifer(seed) {
+    const m = new Mix(), r = rng(seed)
+    for (let k = 0; k < 7; k++) {
+      const t = k / 6, g = new THREE.ConeGeometry(0.17 * (1 - t * 0.78), 0.3, 9, 1, true), p = g.attributes.position
+      for (let i = 0; i < p.count; i++) { const n = 1 + (r() - 0.5) * 0.3; p.setX(i, p.getX(i) * n); p.setZ(i, p.getZ(i) * n) }
+      g.translate(0, 0.24 + t * 0.66, 0); m.geo(g, '#ffffff', rotY(k), 0.4)
+    }
+    const t = new THREE.CylinderGeometry(0.012, 0.025, 0.3, 5); t.translate(0, 0.15, 0); m.geo(t, '#6d5a48')
+    return m.build()
+  }
+
+  // 가까이 보는 숲용 나무. 작은 잎 뭉치를 수관 모양으로 붙이고 법선을 둥글게 섞는다
+  function leafy(seed, n, spire) {
+    const r = rng(seed), P = [], N = [], K = [], I = [], base = new THREE.IcosahedronGeometry(1, 1), bp = base.attributes.position, v = new V(), c = new V(), q = new V()
+    for (let k = 0; k < n; k++) {
+      const u = (k + 0.5) / n, a = k * 2.4 + r() * 0.5
+      let rad, y, s
+      if (spire) { y = 0.12 + u * 0.86; rad = 0.15 * Math.pow(1 - u, 0.8) * (0.7 + r() * 0.5); s = 0.035 + 0.05 * (1 - u) + r() * 0.015 }
+      else { const w = Math.acos(1 - 1.75 * u); y = 0.56 + Math.cos(w) * 0.33 + (r() - 0.5) * 0.06; rad = Math.sin(w) * 0.36 * (0.75 + r() * 0.35); s = 0.1 + r() * 0.075 }
+      c.set(Math.sin(a) * rad, y, Math.cos(a) * rad); const tone = 0.74 + r() * 0.34, o = P.length / 3, wob = r() * 9
+      for (let i = 0; i < bp.count; i++) {
+        v.fromBufferAttribute(bp, i); const d = 1 + 0.24 * Math.sin(v.x * 6 + wob) * Math.cos(v.z * 5 + wob) + 0.14 * Math.sin(v.y * 9 + wob)
+        q.copy(v).multiplyScalar(s * d); q.y *= 0.78; P.push(c.x + q.x, c.y + q.y, c.z + q.z)
+        q.set(c.x, (c.y - 0.45) * 0.9, c.z).normalize().multiplyScalar(0.7).add(v).normalize(); N.push(q.x, q.y, q.z)
+        const ao = (0.45 + 0.55 * Math.min(1, Math.max(0, (c.y + v.y * s - 0.2) / 0.55))) * (0.8 + 0.2 * v.y) * tone; K.push(ao, ao, ao); I.push(o + i)
+      }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.setIndex(I); return g
+  }
+
+  // 비닐하우스 한 동. 길이 l (x축), 폭 w (z축), 높이 h
+  function greenhouse(l, w, h) {
+    const g = new THREE.Group(), seg = 18, prof = []
+    for (let i = 0; i <= seg; i++) { const a = Math.PI * (i / seg); prof.push([-Math.cos(a) * w / 2, Math.pow(Math.sin(a), 0.72) * h]) }
+    const pos = [], idx = [], nl = Math.max(2, Math.round(l / 2))
+    for (let j = 0; j <= nl; j++) for (const [z, y] of prof) pos.push(-l / 2 + (l * j) / nl, y, z)
+    for (let j = 0; j < nl; j++) for (let i = 0; i < seg; i++) { const a = j * (seg + 1) + i, b = a + seg + 1; idx.push(a, b, a + 1, a + 1, b, b + 1) }
+    const skin = new THREE.BufferGeometry(); skin.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); skin.setIndex(idx); skin.computeVertexNormals()
+    const film = new THREE.MeshStandardMaterial({ color: '#eef3f2', roughness: 0.28, metalness: 0.05, transparent: true, opacity: 0.72, side: THREE.DoubleSide })
+    const s = new THREE.Mesh(skin, film); s.castShadow = true; s.receiveShadow = true; g.add(s)
+    const cap = new THREE.Shape(prof.map(([z, y]) => new THREE.Vector2(z, y)))
+    for (const e of [-1, 1]) { const c = new THREE.Mesh(new THREE.ShapeGeometry(cap), film); c.rotation.y = Math.PI / 2; c.position.x = (e * l) / 2; g.add(c) }
+    const rib = new Mix(), curve = new THREE.CatmullRomCurve3(prof.map(([z, y]) => new V(0, y, z)))
+    for (let x = 0; x <= l + 0.01; x += Math.max(1.6, l / 26)) rib.geo(new THREE.TubeGeometry(curve, 16, 0.045, 4), '#ffffff', new M4().makeTranslation(-l / 2 + x, 0.01, 0))
+    for (const k of [4, 9, 14]) { const b = new THREE.BoxGeometry(l, 0.06, 0.06); rib.geo(b, '#ffffff', new M4().makeTranslation(0, prof[k][1], prof[k][0])) }
+    const rm = new THREE.Mesh(rib.build(), new THREE.MeshStandardMaterial({ color: '#c9d0cf', roughness: 0.5 })); rm.castShadow = true; g.add(rm)
+    return g
+  }
+
+  // 노란 번호 팻말 (농장 사진의 팻말과 같은 색)
+  function signTexture(n) {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 176
+    const x = c.getContext('2d'); x.fillStyle = '#f6e017'; x.fillRect(0, 0, 256, 176); x.strokeStyle = '#c9b400'; x.lineWidth = 8; x.strokeRect(4, 4, 248, 168)
+    x.fillStyle = '#20201a'; x.font = '700 124px "Pretendard Variable", Pretendard, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n, 128, 94)
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t
+  }
+  function sign(n, s = 1) {
+    const g = new THREE.Group()
+    const b = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.135, 0.008), [0, 0, 0, 0, 1, 1].map((k) => new THREE.MeshStandardMaterial(k ? { map: signTexture(n), roughness: 0.6 } : { color: '#e2cd12' })))
+    b.position.y = 0.42; b.castShadow = true
+    const p = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.44, 0.008), new THREE.MeshStandardMaterial({ color: '#f0da18' })); p.position.y = 0.2; p.castShadow = true
+    g.add(b, p); g.scale.setScalar(s); return g
+  }
+  function basin() {
+    const g = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ color: '#8d4034', roughness: 0.6, side: THREE.DoubleSide })
+    const pts = [[0, 0.02], [0.42, 0.02], [0.47, 0.1], [0.53, 0.46], [0.59, 0.5], [0.59, 0.53], [0.52, 0.51], [0.45, 0.12]].map((p) => new THREE.Vector2(...p))
+    const b = new THREE.Mesh(new THREE.LatheGeometry(pts, 36), mat); b.castShadow = b.receiveShadow = true
+    const w = new THREE.Mesh(new THREE.CircleGeometry(0.5, 32), new THREE.MeshStandardMaterial({ color: '#5d7480', roughness: 0.08, metalness: 0.35 })); w.rotation.x = -Math.PI / 2; w.position.y = 0.36
+    g.add(b, w); return g
+  }
+  function wateringCan() {
+    const g = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ color: '#1f6fd0', roughness: 0.42 })
+    const pts = [[0, 0], [0.13, 0], [0.145, 0.03], [0.14, 0.17], [0.1, 0.225], [0.06, 0.23]].map((p) => new THREE.Vector2(...p))
+    const add = (geo, f) => { const m = new THREE.Mesh(geo, mat); f && f(m); m.castShadow = true; g.add(m) }
+    add(new THREE.LatheGeometry(pts, 26), (m) => m.scale.set(1.25, 1, 0.9))
+    add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new V(0.14, 0.07, 0), new V(0.25, 0.12, 0), new V(0.36, 0.25, 0)]), 14, 0.022, 8))
+    add(new THREE.CylinderGeometry(0.052, 0.026, 0.05, 16), (m) => { m.position.set(0.385, 0.275, 0); m.rotation.z = -0.75 })
+    add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new V(-0.12, 0.19, 0), new V(-0.25, 0.2, 0), new V(-0.24, 0.07, 0), new V(-0.16, 0.05, 0)]), 16, 0.014, 7))
+    return g
+  }
+
+  /** 부천(북위 37.51, 동경 126.79)의 해 방향. x 동, y 위, z 남. day: 1월 1일이 1, hour: 한국 시각 */
+  function sun(day, hour) {
+    const R = Math.PI / 180, lat = 37.51 * R, dec = 23.44 * R * Math.sin(((2 * Math.PI) / 365) * (284 + day))
+    const H = (hour - 12 - (135 - 126.79) / 15) * 15 * R
+    const y = Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(H)
+    return new V(-Math.cos(dec) * Math.sin(H), y, Math.sin(lat) * Math.cos(dec) * Math.cos(H) - Math.cos(lat) * Math.sin(dec)).normalize()
+  }
+  // 달별 나뭇잎 색. t 는 4.0(4월 초) ~ 12.0
+  const LEAF_KEYS = [[4, ['#b9c98a', '#c7c48f', '#a3b06f']], [5, ['#86ad52', '#7aa04c', '#93b45c']], [6.2, ['#55803f', '#688f49', '#4a7340']], [8.5, ['#48713a', '#587d42', '#406738']], [9.8, ['#6c853a', '#83863a', '#5d7c36']], [10.7, ['#b4964f', '#a5744a', '#8f924e']], [11.5, ['#a07a4c', '#8a6446', '#8c804f']], [12, ['#94714e', '#7f5c45', '#857555']]]
+  const KEYC = LEAF_KEYS.map(([t, a]) => [t, a.map((x) => new C(x))])
+  function leafColor(t, k, out) {
+    let i = 0; while (i < KEYC.length - 2 && t > KEYC[i + 1][0]) i++
+    const a = KEYC[i], b = KEYC[i + 1], f = Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0])))
+    return out.copy(a[1][k]).lerp(b[1][k], f)
+  }
+  const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
+  return { rng, wind, Mix, leaf, lettuce, cabbage, bush, vine, CROPS, leafMat, tree, leafy, conifer, greenhouse, sign, signTexture, basin, wateringCan, sun, leafColor, ss }
+}
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three'
+const P = window.makeParts(THREE), { ss, rng } = P, $ = (i) => document.getElementById(i), at = (m, d) => Math.round((Date.UTC(2027, m - 1, d) - Date.UTC(2027, 3, 2)) / 864e5)
+const small = innerWidth < 900, calm = matchMedia('(prefers-reduced-motion: reduce)').matches, END = 242
+// 무엇을 언제 심고 거두는지. z 는 이랑 위치(앞이 +)
+const ROWS = [
+  { k: '상추', z: 1.08, a: at(4, 12), full: at(5, 25), h: at(6, 28), col: '#7fae4c', step: 0.36, s: 1.35 },
+  { k: '배추', z: 1.08, a: at(8, 28), full: at(10, 28), h: at(11, 20), col: '#5f9440', step: 0.5, s: 1.15, r: 2 },
+  { k: '고추', z: 0.36, a: at(5, 6), full: at(7, 1), h: at(10, 20), ripe: [at(7, 1), at(8, 2)], step: 0.55, s: 1.05 },
+  { k: '방울토마토', z: -0.36, a: at(5, 6), full: at(7, 8), h: at(8, 24), ripe: [at(6, 22), at(7, 9)], step: 0.6, s: 1.08 },
+  { k: '오이', z: -1.08, a: at(5, 8), full: at(7, 5), h: at(8, 20), ripe: [at(6, 20), at(6, 28)], step: 0.6, s: 1.2 },
+  { k: '배추', z: -0.36, a: at(8, 30), full: at(10, 30), h: at(11, 22), step: 0.5, s: 1.15 },
+  { k: '배추', z: -1.08, a: at(8, 31), full: at(10, 30), h: at(11, 22), step: 0.5, s: 1.15 },
+]
+const CAPS = [[0, '문을 엽니다. 퇴비를 섞고 이랑을 만듭니다.'], [at(4, 12), '상추 모종을 심습니다.'], [at(5, 5), '고추, 방울토마토, 오이를 심고 지주를 세웁니다.'], [at(5, 20), '상추를 뜯어 먹기 시작합니다.'], [at(6, 25), '장마입니다. 물길을 트고 쓰러진 줄기를 묶어 줍니다.'], [at(7, 20), '토마토와 고추가 붉게 익습니다.'], [at(8, 22), '토마토와 오이를 걷어 낸 자리에 김장배추 모종을 심습니다.'], [at(9, 25), '고추는 끝물이고 배추 잎이 벌어집니다.'], [at(10, 20), '고춧대를 뽑습니다. 배추 속이 찹니다.'], [at(11, 15), '김장배추를 거둡니다.'], [at(11, 24), '밭을 비우고 다음 해를 기다립니다.']]
+const BARS = [['상추', at(4, 12), at(6, 28), 0, '#d5e6b8'], ['김장배추', at(8, 28), at(11, 22), 0, '#d5e6b8'], ['방울토마토, 오이', at(5, 6), at(8, 24), 1, '#f6cfb6'], ['고추', at(5, 6), at(10, 20), 2, '#f2b9ae']]
+$('bars').innerHTML = BARS.map(([n, a, b, l, c]) => `<i style="left:${(a / END) * 100}%;width:${((b - a) / END) * 100}%;top:${l * 23}px;background:${c}">${n}</i>`).join('')
+
+const canvas = $('stage'), R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); R.setPixelRatio(Math.min(devicePixelRatio, small ? 1.75 : 2)); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(33, 1, 0.1, 400); scene.fog = new THREE.Fog('#c9d9dd', 26, 210)
+const hemi = new THREE.HemisphereLight('#dceaf2', '#7a6545', 1.2), key = new THREE.DirectionalLight('#fff2dc', 3.4); key.castShadow = true; key.shadow.mapSize.setScalar(small ? 1536 : 3072); Object.assign(key.shadow.camera, { left: -11, right: 11, top: 9, bottom: -9, near: 1, far: 90 }); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; scene.add(hemi, key, key.target); key.target.position.set(0, 0, -2)
+
+// 하늘
+const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { top: { value: new THREE.Color() }, low: { value: new THREE.Color() }, t: { value: 0 }, cover: { value: 0.4 }, sunny: { value: 1 } }, vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec3 d;uniform vec3 top,low;uniform float t,cover,sunny;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+7.;a*=.5;}return s;}
+void main(){float y=max(d.y,0.);vec3 c=mix(low,top,pow(y,.55)*1.25);vec2 p=d.xz/(y+.16)*1.1+vec2(t*.5,t*.12);float f=fb(p+fb(p*1.3)*.7),m=smoothstep(1.-cover,1.28-cover,f+.22)*smoothstep(.0,.16,y);vec3 k=mix(vec3(.62,.66,.7),vec3(1.,.985,.95),clamp(sunny*(1.35-f*.6),0.,1.));gl_FragColor=vec4(mix(c,k,m*.92),1.);
+#include <colorspace_fragment>
+}` })); scene.add(sky)
+
+// 땅. 이랑은 개장 직후에 솟는다
+const PW = 5.5, PD = 3.1, soil = new THREE.PlaneGeometry(PW, PD, 150, 100); soil.rotateX(-Math.PI / 2)
+const sp = soil.attributes.position, sc = new Float32Array(sp.count * 3), s0 = [], hN = (x, z) => Math.sin(x * 9 + z * 4) * Math.cos(z * 11 - x * 3) * 0.5 + Math.sin(x * 23 + z * 17) * 0.3 + Math.sin(x * 41 - z * 37) * 0.25
+{ const r = rng(5); for (let i = 0; i < sp.count; i++) { const x = sp.getX(i), z = sp.getZ(i), e = Math.min(1, (PW / 2 - Math.abs(x)) / 0.14, (PD / 2 - Math.abs(z)) / 0.12), ridge = Math.pow(Math.max(0, Math.cos(((z - 0.36) / 0.72) * Math.PI * 2) * 0.5 + 0.5), 0.55); s0.push([Math.max(0, e), ridge, hN(x, z) + (r() - 0.5) * 0.9, r()]) } }
+soil.setAttribute('color', new THREE.BufferAttribute(sc, 3)); const bed = new THREE.Mesh(soil, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.98 })); bed.receiveShadow = bed.castShadow = true; scene.add(bed)
+function till(d, wet) { const a = ss(2, 8, d), end = 1 - 0.6 * ss(at(11, 23), at(11, 28), d), comp = ss(0.5, 2.5, d) * (1 - ss(3, 9, d)), c = new THREE.Color(), dry = new THREE.Color('#8a6a4c'), low = new THREE.Color('#5f4631'), dark = new THREE.Color('#33261c')
+  for (let i = 0; i < sp.count; i++) { const [e, g, n, q] = s0[i]; sp.setY(i, e * (0.035 + g * 0.115 * a * end) + n * 0.011 * e); c.copy(low).lerp(dry, 0.35 + g * 0.5 + n * 0.14); if (q < comp * 0.4) c.lerp(dark, 0.85); c.multiplyScalar(1 - 0.4 * wet); sc[i * 3] = c.r; sc[i * 3 + 1] = c.g; sc[i * 3 + 2] = c.b } sp.needsUpdate = true; soil.attributes.color.needsUpdate = true; soil.computeVertexNormals() }
+const ridgeY = (d) => 0.035 + 0.112 * ss(2, 8, d)
+// 주변 흙바닥과 이웃 구획
+const far = new THREE.PlaneGeometry(150, 130, 150, 130); far.rotateX(-Math.PI / 2); { const p = far.attributes.position, c = new Float32Array(p.count * 3), r = rng(9), a = new THREE.Color('#c2a47c'), g = new THREE.Color('#93a658'), q = new THREE.Color(); for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i) - 45; p.setZ(i, z); const n = Math.sin(x * 0.31 + z * 0.2) * Math.cos(z * 0.27) + (r() - 0.5) * 0.9; q.copy(a).multiplyScalar(0.93 + r() * 0.12).lerp(g, Math.max(ss(0.35, 1.1, n) * 0.55, 1 - ss(-46, -39, z), ss(15, 21, Math.abs(x + 1)))); c.set([q.r, q.g, q.b], i * 3); p.setY(i, -0.012 + (z < -46 ? (-46 - z) * 0.16 : 0)) } far.setAttribute('color', new THREE.BufferAttribute(c, 3)); far.computeVertexNormals() }
+const yard = new THREE.Mesh(far, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 })); yard.receiveShadow = true; scene.add(yard)
+
+const D = new THREE.Object3D(), col = new THREE.Color(), leafM = P.leafMat({}), poleG = new THREE.CylinderGeometry(0.011, 0.011, 1, 6), poleM = new THREE.MeshStandardMaterial({ color: '#b7c3b4', roughness: 0.45, metalness: 0.2 }), lib = {}
+const crop = (k) => (lib[k] ||= P.CROPS[k]())
+for (const r of ROWS) { const c = crop(r.k), n = Math.floor((PW - 0.4) / r.step), q = rng(r.a + 3); r.at = Array.from({ length: n }, (_, i) => ({ x: ((i + 0.5) / n - 0.5) * (PW - 0.35), z: r.z + (q() - 0.5) * 0.05, a: q() * 6.28, s: 0.88 + q() * 0.24, d: q() * 6 })); r.m = new THREE.InstancedMesh(c.plant, leafM, n); r.m.castShadow = r.m.receiveShadow = true; r.m.frustumCulled = false; scene.add(r.m)
+  if (r.k === '상추') { r.m2 = new THREE.InstancedMesh(crop('적상추').plant, leafM, n); r.m2.castShadow = true; r.m2.frustumCulled = false; scene.add(r.m2) }
+  if (c.fruit) { r.f = new THREE.InstancedMesh(c.fruit, new THREE.MeshStandardMaterial({ roughness: 0.3 }), n); r.fc = c.fruitColor.map((x) => new THREE.Color(x)); r.f.castShadow = true; r.f.frustumCulled = false; scene.add(r.f) }
+  if (c.stake) { r.p = new THREE.InstancedMesh(poleG, poleM, n); r.p.castShadow = true; r.p.frustumCulled = false; r.sh = c.stake; scene.add(r.p) } }
+function rows(d) { const y = ridgeY(d) - 0.015
+  for (const r of ROWS) { r.at.forEach((q, i) => { const live = d >= r.a + q.d * 0.25 && d < r.h + q.d * 0.4, g = Math.pow(ss(r.a - 8, r.full + q.d, d), 0.9), s = live ? (0.16 + 0.84 * g) * q.s * r.s : 0.00001, red = r.m2 && i % 3 === 1; D.position.set(q.x, y, q.z); D.rotation.set(0, q.a, 0); D.scale.setScalar(s); D.updateMatrix(); if (!red) r.m.setMatrixAt(i, D.matrix); if (r.m2) { r.m2.setMatrixAt(i, D.matrix); D.scale.setScalar(0.00001); D.updateMatrix(); (red ? r.m : r.m2).setMatrixAt(i, D.matrix) }
+      const tired = r.k === '고추' ? ss(at(9, 25), at(10, 18), d) : r.k === '방울토마토' ? ss(at(8, 5), at(8, 22), d) * 0.8 : r.k === '깻잎' ? ss(at(9, 5), at(9, 26), d) * 0.7 : 0; r.m.setColorAt(i, col.set('#ffffff').lerp(new THREE.Color('#e0b45c'), tired * (0.6 + q.d * 0.07)))
+      if (r.f) { const e = ss(r.ripe[0] + q.d, r.ripe[0] + 16 + q.d, d); D.scale.setScalar(live && e > 0.02 ? s * (0.4 + 0.6 * e) : 0.00001); D.updateMatrix(); r.f.setMatrixAt(i, D.matrix); r.f.setColorAt(i, col.copy(r.fc[0]).lerp(r.fc[1], ss(r.ripe[1] - 8 + q.d * 2, r.ripe[1] + 6 + q.d * 3, d))) }
+      if (r.p) { const up = ss(r.a, r.a + 2, d) * (1 - ss(r.h + 1, r.h + 3, d)); D.rotation.set(0, 0, (q.d - 3) * 0.012); D.scale.set(1, up * r.sh * 1.08 + 0.00001, 1); D.position.set(q.x + 0.035, y + up * r.sh * 0.54 - 0.03, q.z); D.updateMatrix(); r.p.setMatrixAt(i, D.matrix) } })
+    for (const m of [r.m, r.m2, r.f, r.p]) if (m) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; m.visible = m === r.p ? d > r.a && d < r.h + 4 : d >= r.a && d < r.h + 4 } } }
+
+// 이웃 구획들
+const NB = [], nr = rng(21); for (let j = 0; j < 9; j++) for (let i = -4; i <= 4; i++) { const x = i * 6.1 + (j % 2) * 0.5, z = -4.6 - j * 3.75; if (Math.abs(x) > 24 || (x < -11 && z < -12)) continue; NB.push({ x, z, t: nr() }) }
+const nbed = new THREE.InstancedMesh((() => { const g = new THREE.PlaneGeometry(1, 1, 24, 48); g.rotateX(-Math.PI / 2); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), e = Math.min(1, (0.5 - Math.abs(x)) * 26, (0.5 - Math.abs(z)) * 16); p.setY(i, e * (0.2 + 0.8 * Math.pow(Math.cos((z - 0.125) * 4 * Math.PI * 2) * 0.5 + 0.5, 0.6)) + hN(x * 5, z * 3) * 0.12 * e) } g.computeVertexNormals(); return g })(), new THREE.MeshStandardMaterial({ color: '#7b5f46', roughness: 1 }), NB.length); NB.forEach((b, i) => { D.position.set(b.x, 0.0, b.z); D.rotation.set(0, 0, 0); D.scale.set(5.4, 0.13, 3); D.updateMatrix(); nbed.setMatrixAt(i, D.matrix) }); nbed.receiveShadow = true; scene.add(nbed)
+const nl = [], nt = []; for (const b of NB) for (let j = 0; j < 4; j++) { const tall = nr() < 0.42, st = tall ? 0.62 : 0.46, n = Math.floor(5 / st); if (nr() < 0.07) continue; for (let i = 0; i < n; i++) (tall ? nt : nl).push({ x: b.x + ((i + 0.5) / n - 0.5) * 5, z: b.z + (1.5 - j) * 0.75, a: nr() * 6.3, s: 0.85 + nr() * 0.35, d: b.t * 16 + j * 3, red: nr() < 0.2 }) }
+const ql = small ? { n: 8, nx: 2, ny: 2 } : { n: 10, nx: 3, ny: 3 }, mL = new THREE.InstancedMesh(P.lettuce(3, ql), leafM, nl.length), mT = new THREE.InstancedMesh(P.bush(8, { h: 0.95, leaves: 26, spread: 0.34, len: 0.22, ratio: 0.55, base: '#527f3b', tip: '#406f31', rib: '#7fa556' }).plant, leafM, nt.length), mP = new THREE.InstancedMesh(poleG, poleM, nt.length)
+for (const m of [mL, mT, mP]) { m.frustumCulled = false; m.receiveShadow = true; scene.add(m) } mT.castShadow = mL.castShadow = true
+let nbDay = -99
+function around(d) { if (Math.abs(d - nbDay) < 0.8) return; nbDay = d
+  nl.forEach((q, i) => { const f = d > at(8, 20), g = f ? ss(at(8, 20) + q.d, at(10, 25) + q.d, d) * (1 - ss(at(11, 12) + q.d * 0.6, at(11, 14) + q.d * 0.6, d)) : ss(at(4, 4) + q.d, at(5, 24) + q.d, d) * (1 - ss(at(6, 26) + q.d, at(7, 1) + q.d, d)); D.position.set(q.x, 0.1, q.z); D.rotation.set(0, q.a, 0); D.scale.setScalar(g > 0.01 ? (0.25 + g * 0.75) * q.s * (f ? 2 : 1.45) : 0.00001); D.updateMatrix(); mL.setMatrixAt(i, D.matrix); mL.setColorAt(i, col.set(q.red && !f ? '#a9707a' : f ? '#c9dda4' : '#ffffff')) })
+  nt.forEach((q, i) => { const g = ss(at(4, 28) + q.d * 0.7, at(7, 5) + q.d, d) * (1 - ss(at(10, 8) + q.d, at(10, 11) + q.d, d)), on = d > at(4, 30) + q.d * 0.7 && d < at(10, 14) + q.d; D.position.set(q.x, 0.1, q.z); D.rotation.set(0, q.a, 0); D.scale.setScalar(g > 0.01 ? (0.2 + g * 0.8) * q.s * 1.15 : 0.00001); D.updateMatrix(); mT.setMatrixAt(i, D.matrix); mT.setColorAt(i, col.set('#ffffff').lerp(new THREE.Color('#d8b15e'), ss(at(9, 20), at(10, 12), d))); D.scale.set(1.2, on ? 1.35 : 0.00001, 1.2); D.position.y = 0.1 + 0.67; D.rotation.z = (q.s - 1) * 0.12; D.updateMatrix(); mP.setMatrixAt(i, D.matrix) })
+  for (const m of [mL, mT, mP]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true }
+  const t = 4 + (d + 1) / 30.5; for (const m of woods) { m.userData.l.forEach((q, i) => { if (m.userData.con) col.set('#6d9450').lerp(new THREE.Color('#4a7340'), ss(5, 6.5, t)).lerp(new THREE.Color('#a55f35'), ss(10.5, 11.4, t)); else P.leafColor(t + q.v, q.k, col); col.multiplyScalar(0.8 + q.b * 0.4); m.setColorAt(i, col) }); m.instanceColor.needsUpdate = true } }
+
+// 숲, 하우스, 소품 (농장 사진에 있는 것들)
+const trees = [], tr = rng(33); for (let k = 0; k < (small ? 220 : 400); k++) { const row = k % 5, x = -72 + tr() * 144, z = -52 - row * 5.5 - tr() * 5; trees.push({ x, z, h: 7 + tr() * 3 + row * 0.35, a: tr() * 6.3, k: Math.floor(tr() * 3), v: (tr() - 0.5) * 0.35, b: tr(), con: false }) } for (const [x, h] of [[-13.5, 12.5], [-11, 14.5], [-8.2, 13.6], [-5.9, 10.5]]) trees.push({ x: x + 22, z: -50, h, a: 1, k: 0, v: 0, b: 0.9, con: true })
+for (let k = 0; k < 26; k++) trees.push({ x: (k % 2 ? 1 : -1) * (24 + tr() * 14), z: -14 - tr() * 28, h: 7 + tr() * 5, a: tr() * 6, k: k % 3, v: 0, b: tr(), con: false })
+const treeM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, emissive: '#22301a', emissiveIntensity: 0.5 }), woods = [[P.leafy(1, small ? 16 : 30), 0], [P.leafy(2, small ? 16 : 30), 1], [P.leafy(5, small ? 34 : 60, true), 2]].map(([g, w]) => { const l = trees.filter((t, i) => (w === 2 ? t.con : !t.con && i % 2 === w)), m = new THREE.InstancedMesh(g, treeM, l.length); m.userData = { l, con: w === 2 }; l.forEach((t, i) => { D.position.set(t.x, (t.z < -46 ? (-46 - t.z) * 0.16 : 0) - (w === 2 ? 0.8 : t.h * 0.16), t.z); D.rotation.set(0, t.a, 0); D.scale.set(t.h * (w === 2 ? 0.9 : 1.2), t.h, t.h * (w === 2 ? 0.9 : 1.2)); D.updateMatrix(); m.setMatrixAt(i, D.matrix) }); scene.add(m); return m })
+const gh = P.greenhouse(30, 7.5, 3.5); gh.position.set(-17.5, 0, -23); gh.rotation.y = Math.PI / 2 - 0.16; scene.add(gh)
+const s1 = P.sign(42, 1.35); s1.position.set(-2.72, 0, 1.5); s1.rotation.set(0, 0.16, 0.05); scene.add(s1); NB.slice(0, 26).forEach((b, i) => { const s = P.sign(43 + i, 1.2); s.position.set(b.x - 2.7, 0, b.z + 1.62); s.rotation.y = (nr() - 0.5) * 0.5; scene.add(s) })
+const tub = P.basin(); tub.position.set(-3.75, 0, -1.2); tub.scale.setScalar(1.05); const can = P.wateringCan(); can.position.set(3.2, 0, 0.75); can.rotation.y = 2.5; can.scale.setScalar(1.25); scene.add(tub, can)
+{ const r = rng(8), l = []; for (let s = 0; s < 2 * (PW + PD); s += 0.135) { const q = s < PW ? [s - PW / 2, PD / 2 + 0.08] : s < PW + PD ? [PW / 2 + 0.08, PD / 2 - (s - PW)] : s < 2 * PW + PD ? [PW / 2 - (s - PW - PD), -PD / 2 - 0.08] : [-PW / 2 - 0.08, -PD / 2 + (s - 2 * PW - PD)]; l.push(q) } const g = new THREE.IcosahedronGeometry(1, 1), m = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ roughness: 0.9 }), l.length); l.forEach(([x, z], i) => { D.position.set(x + (r() - 0.5) * 0.03, 0.025, z + (r() - 0.5) * 0.03); D.rotation.set(r() * 3, r() * 3, r() * 3); D.scale.set(0.05 + r() * 0.035, 0.036 + r() * 0.02, 0.045 + r() * 0.03); D.updateMatrix(); m.setMatrixAt(i, D.matrix); m.setColorAt(i, col.set(['#b9a78f', '#a3937f', '#c9baa3', '#8f8273'][Math.floor(r() * 4)])) }); m.castShadow = m.receiveShadow = true; scene.add(m) }
+
+// 비
+const RN = small ? 700 : 1500, rp = new Float32Array(RN * 6), rr = rng(4), rb = Array.from({ length: RN }, () => [(rr() - 0.5) * 16, rr() * 8, 4 - rr() * 18]), rain = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(rp, 3)), new THREE.LineBasicMaterial({ color: '#dbe6ec', transparent: true, opacity: 0.45 })); rain.frustumCulled = false; scene.add(rain)
+const wetAt = (d) => { let w = 0; for (const [c, l] of [[21, 1.5], [48, 1.5], [at(6, 27), 3.5], [at(7, 5), 3], [at(7, 13), 4], [at(8, 14), 2], [at(9, 12), 2]]) w = Math.max(w, 1 - ss(l * 0.5, l, Math.abs(d - c))); return w }
+
+// 한 장면. d 는 4월 2일부터 센 날, hour 는 시각
+let clock = 0, tilled = [-9, -9]
+function scenePose(d, hour, dim = 1) { const wet = wetAt(d), s = P.sun(92 + d, hour), up = ss(-0.02, 0.4, s.y)
+  key.position.copy(s).setY(Math.max(0.12, s.y)).normalize().multiplyScalar(40).add(key.target.position); key.color.set('#ffb067').lerp(new THREE.Color('#fff3df'), ss(0.08, 0.62, s.y)); key.intensity = (0.4 + 3.3 * up) * (1 - 0.88 * wet) * dim; hemi.intensity = (0.95 + 0.7 * up) * (1 - 0.12 * wet) * (0.7 + 0.3 * dim)
+  const u = sky.material.uniforms; u.top.value.set('#4f8fc6').lerp(new THREE.Color('#8696a0'), wet * 0.9); u.low.value.set('#f2cfa0').lerp(new THREE.Color('#d5e5ea'), ss(0.1, 0.5, s.y)).lerp(new THREE.Color('#b9c2c4'), wet); u.cover.value = 0.4 + 0.12 * Math.sin(d * 0.35) + wet * 0.5; u.sunny.value = 1 - wet * 0.75; u.t.value = clock * 0.03 + d * 0.13; scene.fog.color.copy(u.low.value).lerp(new THREE.Color('#a9bcae'), 0.25)
+  if (Math.abs(d - tilled[0]) > 0.4 || Math.abs(wet - tilled[1]) > 0.05) { if (d < 12 || tilled[0] < 12 || d > at(11, 20) || Math.abs(wet - tilled[1]) > 0.05) { till(d, wet); tilled = [d, wet] } }
+  rows(d); around(d); rain.visible = wet > 0.25; if (rain.visible) { rb.forEach(([x, y, z], i) => { const h = (((y - clock * 11) % 8) + 8) % 8; rp.set([x, h, z, x + 0.025, h + 0.24, z], i * 6) }); rain.geometry.attributes.position.needsUpdate = true; rain.material.opacity = 0.5 * wet }
+  const dt = new Date(Date.UTC(2027, 3, 2 + Math.floor(d))); $('date').textContent = `${dt.getUTCMonth() + 1}월 ${dt.getUTCDate()}일`; $('nth').textContent = `개장 ${Math.floor(d) + 1}일째`; const c = CAPS.filter((x) => d >= x[0]).pop()[1]; if ($('cap').textContent !== c) $('cap').textContent = c }
+
+let W, H; function fit() { W = canvas.clientWidth; H = canvas.clientHeight; R.setSize(W, H, false); cam.aspect = W / H; const n = W / H < 0.9; cam.fov = n ? 54 : 31; cam.position.set(n ? 0.1 : 0.3, n ? 2.35 : 2.05, n ? 6.4 : 7.6); cam.lookAt(0.05, n ? 0.95 : 1.12, -1.6); cam.updateProjectionMatrix() }
+new ResizeObserver(fit).observe(canvas); fit()
+let play = !calm, seen = true, last = 0, d = calm ? at(7, 24) : 0, hold = 0; new IntersectionObserver((e) => (seen = e[0].isIntersecting)).observe(canvas)
+const RATE = 8, SWEEP = 3.2 // 하루하루가 아니라 3.2초에 한 번 해가 지나가게 해서 깜빡임을 줄인다
+const pose = (x) => { const q = ((x / RATE) % SWEEP) / SWEEP, dim = 0.55 + 0.45 * Math.min(1, Math.sin(q * Math.PI) * 3); return [7.4 + q * 10.4, dim] }
+function tick(now) { const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; if (!window.__hold && seen) { clock += calm ? 0 : dt; if (play) { if (d >= END) { hold += dt; if (hold > 2.5) { d = 0; hold = 0 } } else d = Math.min(END, d + dt * RATE); $('day').value = d } const [h, m] = play ? pose(d) : [10.2, 1]; P.wind.value = clock * (play ? 2.4 : 1); scenePose(d, h, m); R.render(scene, cam) } requestAnimationFrame(tick) }
+const label = () => ($('play').textContent = play ? '멈춤' : '재생'); label()
+$('play').onclick = () => { play = !play; if (play && d >= END) d = 0; label() }; $('day').oninput = () => { play = false; d = +$('day').value; label() }
+requestAnimationFrame(tick)
+window.__api = { set(o) { window.__hold = true; d = o.d; $('day').value = d; clock = o.clock ?? clock; const [h, m] = o.hour ? [o.hour, 1] : pose(d); P.wind.value = clock * 2.4; scenePose(d, h, m); R.render(scene, cam) }, info: () => R.info.render, at }
+</script><script>if(window.name==="proto")document.querySelector(".note a").addEventListener("click",(e)=>{e.preventDefault();parent.postMessage("yeowol-close","*")})</script></body></html>

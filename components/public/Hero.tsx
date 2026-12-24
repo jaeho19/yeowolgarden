@@ -1,88 +1,72 @@
-import Image from 'next/image'
+import { ApplyButton } from '@/components/public/ApplyButton'
+import { FarmPanorama } from '@/components/public/FarmPanorama'
 import { LinkButton } from '@/components/public/LinkButton'
+import { PRICE_BY_PYEONG, PLOT_SIZES, formatManwon } from '@/lib/pricing'
+import { seasonMonthsLabel, type SeasonLike } from '@/lib/season-calendar'
+import { SITE_PLOTS } from '@/lib/site-data'
 
 /**
- * 홈 히어로 — 풀폭 사진 + 사진 위 좌하단 명조 활자 + 사진 아래 안내 띠
+ * 홈 첫 화면 — 왼쪽 글, 오른쪽 농장 전경(운영자가 고른 '나'안, 2026-12-24).
  *
- * 「잡지 표지 + 신문 1면」 구조로 블로그·article header 인상 제거.
- *  - 사진이 화면 70%를 차지 → 사이트가 사진 위에 선 듯한 인상
- *  - 활자가 사진 위에 직접 = 잡지 표지
- *  - 사진 아래 dl 정보 띠 + CTA = 안내판/마스트헤드
- *
- * .impeccable.md 「일상 속 농장」 준수:
- *  - 3대 메시지를 H1 + 서브 카피에 분산 (멀지않음·차없어도·반나절)
- *  - 표제 자간 -0.01em + 행간 1.2 — 명조 무게에 공기 한 단 더
- *  - text-center 0, 영문 라벨 0, 이모지 0, 카드 0
- *  - 사진 위 dim은 가독성용 최소 — 그라데이션 배경 패턴 아님
+ * 그림 아래 연초록 면은 아래 '역에서 걸어오는 길' 구역과 같은 색이라 ㄱ자로 이어진다.
+ * 휴대폰에서는 그림이 위, 글이 아래다. 버튼은 화면 아래에 늘 있으므로 숨긴다.
+ * 시즌·규모·체험비는 설정·도형 파일·금액 상수에서 읽는다(설계 11장).
  */
-const HERO_IMAGE = '/gallery/KakaoTalk_20260516_150830179.jpg'
+export function Hero({ season }: { season: SeasonLike }) {
+  const facts = [
+    { label: '시즌', lines: [seasonMonthsLabel(season)] },
+    {
+      label: '규모',
+      lines: [`${SITE_PLOTS.length}구획`, PLOT_SIZES.map((size) => `${size}평`).join('·')],
+    },
+    {
+      label: '체험비',
+      lines: PLOT_SIZES.map((size) => `${size}평 ${formatManwon(PRICE_BY_PYEONG[size])}`),
+    },
+  ]
 
-export function Hero() {
   return (
     <section
-      className="relative bg-background"
+      className="flex flex-col lg:bleed-split lg:[--split-media:42rem] lg:[--split-text:34rem] lg:h-[clamp(38rem,calc(100svh-7rem),52rem)] lg:grid-rows-[minmax(0,1fr)]"
       aria-labelledby="hero-heading"
     >
-      {/* 풀폭 사진 */}
-      <div className="relative h-[60vh] min-h-[440px] w-full overflow-hidden bg-muted sm:h-[68vh] sm:min-h-[520px]">
-        <Image
-          src={HERO_IMAGE}
-          alt="여월농장의 텃밭 풍경"
-          fill
-          sizes="100vw"
-          priority
-          quality={85}
-          className="editorial-photo object-cover"
-        />
+      <FarmPanorama className="order-first bg-brand-50 pb-5 lg:order-none lg:col-[3/5] lg:row-start-1 lg:pb-3" />
 
-        {/* 활자 가독성용 최소 dim — 하단 60%만 검정 → 투명 */}
-        <div
-          aria-hidden
-          className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/65 via-black/25 to-transparent"
-        />
+      <div className="flex flex-col justify-center px-4 pt-8 pb-12 sm:px-6 lg:col-start-2 lg:row-start-1 lg:px-0 lg:py-0 lg:pr-6">
+        <p className="text-sm font-semibold text-brand-700">
+          {`여월농장 · ${season.seasonYear} 시즌`}
+        </p>
+        <h1
+          id="hero-heading"
+          className="mt-3 font-heading text-display font-bold leading-[1.18] tracking-[-0.015em] text-foreground"
+        >
+          멀리 가지 않아도
+          <br />
+          자연을 느낀다
+        </h1>
+        <p className="mt-5 max-w-[24em] sm:max-w-[22.5em] text-base leading-relaxed text-pretty text-foreground sm:text-lg">
+          흙을 만지고 작물을 기르며 쉬어 가는 치유 텃밭입니다. 차가 없어도 올 수 있고, 반나절이면 충분합니다.
+        </p>
 
-        {/* 사진 위 좌하단 활자 (잡지 표지 정렬) */}
-        <div className="absolute inset-x-0 bottom-0">
-          <div className="mx-auto max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16 lg:px-8 lg:pb-20">
-            <p className="text-sm font-medium text-white/85">
-              여월농장 · 2027 시즌
-            </p>
-            <h1
-              id="hero-heading"
-              className="mt-3 max-w-3xl font-heading text-display font-bold leading-[1.2] tracking-[-0.01em] text-white"
-            >
-              멀리 가지 않아도
-              <br />
-              자연을 느낀다
-            </h1>
-            <p className="mt-5 max-w-xl text-base text-white/85 sm:text-lg">
-              차가 없어도 올 수 있고, 반나절만 내도 힐링이 되는 곳.
-            </p>
-          </div>
+        <div className="mt-8 hidden gap-3 md:flex">
+          <ApplyButton />
+          <LinkButton href="/my" variant="outline" size="lg">
+            내 텃밭
+          </LinkButton>
         </div>
-      </div>
 
-      {/* 사진 아래 안내 띠 — 핵심 정보 dl + CTA */}
-      <div className="border-b border-border bg-background">
-        <div className="mx-auto flex max-w-7xl flex-col items-start gap-6 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-10 lg:px-8">
-          <dl className="grid grid-cols-3 gap-x-8 gap-y-1.5 text-sm sm:gap-x-12">
-            <dt className="text-muted-foreground">시즌</dt>
-            <dt className="text-muted-foreground">규모</dt>
-            <dt className="text-muted-foreground">가격</dt>
-            <dd className="font-medium text-foreground">3월 — 11월</dd>
-            <dd className="font-medium text-foreground">전 300구획 · 5평</dd>
-            <dd className="font-medium text-foreground">100,000원 / 구획</dd>
-          </dl>
-
-          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-            <LinkButton href="/apply" size="lg">
-              분양 신청하기 →
-            </LinkButton>
-            <LinkButton href="/access" variant="outline" size="lg">
-              오시는 길
-            </LinkButton>
-          </div>
-        </div>
+        <dl className="mt-7 flex flex-wrap justify-between gap-x-6 gap-y-3 sm:justify-start sm:gap-x-12 md:mt-10">
+          {facts.map((fact) => (
+            <div key={fact.label}>
+              <dt className="text-sm text-muted-foreground">{fact.label}</dt>
+              {fact.lines.map((line) => (
+                <dd key={line} className="text-base font-semibold text-foreground">
+                  {line}
+                </dd>
+              ))}
+            </div>
+          ))}
+        </dl>
       </div>
     </section>
   )

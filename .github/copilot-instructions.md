@@ -8,7 +8,7 @@
 
 ## Project Snapshot
 
-- **목적**: 부천 여월농장 2027 시즌 주말 텃밭 분양 모집·관리 사이트
+- **목적**: 부천 여월농장 2027 시즌 치유 텃밭 참여 모집·관리 사이트 (용어는 운영 가이드라인의 ‘쓰는 말’ 표)
 - **데드라인**: 2026-12-31 라이브 → 2027-01-01 신청 접수 개시
 - **스택**: Next.js 16 App Router · TypeScript strict · Tailwind 4 · shadcn/ui · Turso/Drizzle · NextAuth v5
 - **상세 가이드**: 프로젝트 루트의 `CLAUDE.md` 참조

@@ -1,97 +1,72 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
-import { ApplyForm } from '@/components/public/ApplyForm'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { LinkButton } from '@/components/public/LinkButton'
-import {
-  getCurrentSeasonYear,
-  isRecruitmentOpen,
-} from '@/lib/settings'
+
+import { PlotPicker } from '@/components/public/PlotPicker'
+import { db } from '@/lib/db'
+import { listPlotStatus } from '@/lib/plot-status'
+import { PRICE_SENTENCE } from '@/lib/pricing'
+import { recruitmentNotice } from '@/lib/recruitment'
+import { readSeason } from '@/lib/season'
+import { parsePlotListParam, parsePlotParam } from '@/lib/site-data'
 
 export const metadata: Metadata = {
-  title: '분양 신청',
-  description:
-    '여월농장 주말 텃밭 분양 신청. 5평 100,000원 · 인접 구획 자동 배정.',
+  title: '참여 신청',
+  description: `여월농장 치유 텃밭 참여 신청. 지도에서 자리를 고릅니다. 체험비는 ${PRICE_SENTENCE}입니다.`,
 }
 
-// 모집 ON/OFF가 실시간 DB 상태 — dynamic으로 build-time prerender 차단.
 export const dynamic = 'force-dynamic'
 
-export default async function ApplyPage() {
-  const [seasonYear, open] = await Promise.all([
-    getCurrentSeasonYear(),
-    isRecruitmentOpen(),
-  ])
+/**
+ * 자리 고르기. 로그인 없이 본다.
+ *   ?plot=28          28번을 골라 둔 채로 연다
+ *   ?near=28,31,45    가까운 빈 구획으로 표시한다 (신청하려던 자리가 먼저 나갔을 때)
+ */
+export default async function ApplyPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ plot?: string | string[]; near?: string | string[] }>
+}) {
+  const params = await searchParams
+  const now = new Date()
+  const season = await readSeason(db, now)
+  const plots = await listPlotStatus(db, season.seasonYear)
 
   return (
     <>
-      {/* Hero — sub-page 종이톤 패턴 */}
+      {/* 휴대폰에서 지도가 첫 화면에 들어오도록 머리 부분을 낮게 둔다 */}
       <section
-        className="border-b border-border bg-secondary py-12 sm:py-16"
-        aria-labelledby="apply-hero-heading"
+        className="border-b border-border bg-secondary py-6 sm:py-10"
+        aria-labelledby="apply-heading"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <p className="text-sm font-medium text-brand-700">
-            {seasonYear} 시즌 분양 신청
+            {season.seasonYear} 시즌 참여 신청
           </p>
           <h1
-            id="apply-hero-heading"
-            className="mt-3 font-heading text-h1 font-bold leading-[1.15] tracking-tight text-foreground"
+            id="apply-heading"
+            className="mt-2 font-heading text-h2 leading-[1.2] font-bold tracking-[-0.01em] text-foreground sm:mt-3 sm:text-h1"
           >
-            분양 신청
+            자리 고르기
           </h1>
-          <p className="mt-5 text-base text-muted-foreground sm:text-lg">
-            모든 구획 균일 5평 · 100,000원 · 인접 자동 배정
+          <p className="mt-2 max-w-[52ch] text-sm leading-relaxed text-muted-foreground sm:mt-4 sm:text-base">
+            {`빈 구획을 골라 신청합니다. 체험비는 ${PRICE_SENTENCE}이고 한 분이 한 구획을 신청할 수 있습니다.`}
           </p>
         </div>
       </section>
 
-      {/* 폼 또는 마감 안내 */}
-      <section className="py-10">
-        <div className="mx-auto max-w-2xl px-4 sm:px-6 lg:px-8">
-          {open ? (
-            <>
-              <Alert className="mb-6">
-                <AlertTitle>안내</AlertTitle>
-                <AlertDescription>
-                  신청 완료 후 화면에 표시되는 신청번호와 이메일로{' '}
-                  <Link
-                    href="/apply/status"
-                    className="text-brand-700 underline"
-                  >
-                    본인 조회
-                  </Link>
-                  가 가능합니다. 신청번호는 반드시 기록해두세요.
-                </AlertDescription>
-              </Alert>
-              <ApplyForm />
-            </>
-          ) : (
-            <ClosedNotice seasonYear={seasonYear} />
-          )}
+      <section className="py-5 sm:py-10">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <PlotPicker
+            initial={{
+              open: season.recruitment.open,
+              opensAt: season.recruitment.opensAt,
+              plots,
+            }}
+            initialNotice={recruitmentNotice(season.recruitment, now)}
+            initialSelected={parsePlotParam(params.plot)}
+            highlighted={parsePlotListParam(params.near)}
+          />
         </div>
       </section>
     </>
-  )
-}
-
-function ClosedNotice({ seasonYear }: { seasonYear: number }) {
-  return (
-    <div className="rounded-md border border-border bg-card p-8 sm:p-12">
-      <p className="text-sm font-medium text-brand-700">분양 신청 안내</p>
-      <h2 className="mt-3 font-heading text-h2 font-bold leading-tight tracking-tight text-foreground">
-        현재 분양 신청을 받지 않고 있습니다
-      </h2>
-      <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-        {seasonYear} 시즌 분양 일정은 공지사항을 통해 안내드립니다. 다음 시즌을
-        기대해주세요.
-      </p>
-      <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-        <LinkButton href="/notice">공지사항 보기 →</LinkButton>
-        <LinkButton href="/plots" variant="outline">
-          분양 안내 다시 보기
-        </LinkButton>
-      </div>
-    </div>
   )
 }

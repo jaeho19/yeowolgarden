@@ -120,7 +120,7 @@ export function AnnouncementEditor({ target, onClose }: Props) {
             <Input
               id="ann-title"
               className="mt-1.5"
-              placeholder="2027 시즌 분양 시작 안내"
+              placeholder="2027 시즌 참여 신청 안내"
               {...register('title')}
             />
             {errors.title && (
@@ -138,7 +138,7 @@ export function AnnouncementEditor({ target, onClose }: Props) {
               id="ann-content"
               className="mt-1.5 font-mono text-sm"
               rows={10}
-              placeholder="안녕하세요, 여월농장입니다.&#10;&#10;**중요**: 2027 시즌 분양은 2월부터..."
+              placeholder="안녕하세요, 여월농장입니다.&#10;&#10;**중요**: 2027 시즌 참여 신청은 2월부터..."
               {...register('content')}
             />
             <p className="mt-1.5 text-xs text-muted-foreground">

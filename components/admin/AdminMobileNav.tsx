@@ -3,16 +3,9 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState } from 'react'
-import {
-  Menu,
-  LayoutDashboard,
-  ClipboardList,
-  Map as MapIcon,
-  Megaphone,
-  Settings,
-  type LucideIcon,
-} from 'lucide-react'
-import { signOut } from 'next-auth/react'
+import { Menu } from 'lucide-react'
+import { adminLogout } from '@/app/admin/actions'
+import { ADMIN_NAV } from '@/components/admin/admin-nav'
 import {
   Sheet,
   SheetContent,
@@ -21,18 +14,6 @@ import {
 } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-
-const NAV: ReadonlyArray<{
-  href: string
-  label: string
-  Icon: LucideIcon
-}> = [
-  { href: '/admin', label: '대시보드', Icon: LayoutDashboard },
-  { href: '/admin/applications', label: '신청 관리', Icon: ClipboardList },
-  { href: '/admin/plots', label: '구획 현황', Icon: MapIcon },
-  { href: '/admin/announcements', label: '공지 관리', Icon: Megaphone },
-  { href: '/admin/settings', label: '설정', Icon: Settings },
-] as const
 
 export function AdminMobileNav() {
   const pathname = usePathname()
@@ -62,7 +43,7 @@ export function AdminMobileNav() {
             className="flex flex-col gap-1 p-2"
             aria-label="모바일 어드민 메뉴"
           >
-            {NAV.map(({ href, label, Icon }) => {
+            {ADMIN_NAV.map(({ href, label, Icon }) => {
               const active =
                 href === '/admin'
                   ? pathname === '/admin'
@@ -86,14 +67,16 @@ export function AdminMobileNav() {
             })}
           </nav>
           <div className="border-t border-border p-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => signOut({ callbackUrl: '/admin/login' })}
-              className="w-full"
-            >
-              로그아웃
-            </Button>
+            <form action={adminLogout}>
+              <Button
+                type="submit"
+                variant="outline"
+                size="sm"
+                className="w-full"
+              >
+                로그아웃
+              </Button>
+            </form>
           </div>
         </SheetContent>
       </Sheet>

@@ -10,7 +10,7 @@ import { LinkButton } from '@/components/public/LinkButton'
 export const metadata: Metadata = {
   title: '공지사항',
   description:
-    '여월농장 공지사항 — 분양 일정·시설 안내·시즌 운영 정보를 확인하세요.',
+    '여월농장 공지사항 — 참여 신청 일정·시설 안내·시즌 운영 정보를 확인하세요.',
 }
 
 // DB read 페이지 — build-time prerender 차단.
@@ -44,7 +44,7 @@ export default async function NoticePage() {
             공지사항
           </h1>
           <p className="mt-5 text-base text-muted-foreground sm:text-lg">
-            여월농장의 분양·운영 관련 공지를 확인하세요.
+            여월농장의 참여 신청·운영 관련 공지를 확인하세요.
           </p>
         </div>
       </section>
@@ -124,13 +124,15 @@ export default async function NoticePage() {
       <section className="border-t border-border bg-secondary py-12">
         <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
           <p className="text-sm text-muted-foreground">
-            신청 상태가 궁금하신가요?
+            신청 상태는 로그인해서 &lsquo;내 텃밭&rsquo;에서 보실 수 있습니다.
           </p>
           <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-            <LinkButton href="/apply/status" variant="outline">
-              본인 신청 조회
+            <LinkButton href="/my" variant="outline" size="lg">
+              내 텃밭
             </LinkButton>
-            <LinkButton href="/apply">분양 신청하기 →</LinkButton>
+            <LinkButton href="/apply" size="lg">
+              자리 고르기 →
+            </LinkButton>
           </div>
         </div>
       </section>

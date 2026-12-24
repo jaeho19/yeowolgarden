@@ -164,7 +164,7 @@ build_status: passing
 **근거**:
 - 운영자 1인, 다중 계정 불필요
 - 해시(`ADMIN_PASSWORD_HASH`)를 `.env.local`에만 저장 (Git 제외)
-- 운영 시점에 기본값 `jaeho6108!` 변경 권장
+- 운영 시점에 기본값 `(삭제함)` 변경 권장
 - bcrypt cost 12 (500ms 처리, 브루트 포스 방어)
 
 ### 3.4 Turso (SQLite) + Drizzle 선택

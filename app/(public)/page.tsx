@@ -1,19 +1,27 @@
-import { Hero } from '@/components/public/Hero'
-import { RecruitmentNotice } from '@/components/public/RecruitmentNotice'
 import { AnnouncementBanner } from '@/components/public/AnnouncementBanner'
-import { SeasonalGallery } from '@/components/public/SeasonalGallery'
+import { FarmPurpose } from '@/components/public/FarmPurpose'
+import { Hero } from '@/components/public/Hero'
+import { HomeGallery } from '@/components/public/HomeGallery'
+import { RecruitmentNotice } from '@/components/public/RecruitmentNotice'
+import { WalkFilm } from '@/components/public/WalkFilm'
+import { db } from '@/lib/db'
+import { readSeason } from '@/lib/season'
 
-// AnnouncementBanner가 DB read이므로 dynamic.
-// RecruitmentNotice는 정적이지만 일관성 위해 같이 dynamic 유지.
+// 공지 배너와 접수 상태·시즌 날짜를 DB 설정에서 읽는다
 export const dynamic = 'force-dynamic'
 
-export default function HomePage() {
+export default async function HomePage() {
+  const now = new Date()
+  const season = await readSeason(db, now)
+
   return (
     <>
       <AnnouncementBanner />
-      <Hero />
-      <RecruitmentNotice />
-      <SeasonalGallery />
+      <Hero season={season} />
+      <WalkFilm />
+      <FarmPurpose />
+      <RecruitmentNotice season={season} now={now} />
+      <HomeGallery />
     </>
   )
 }

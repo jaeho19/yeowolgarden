@@ -58,7 +58,7 @@
         "map": "Naver 지도 iframe 임베드 (API 가입 불필요)",
         "gpsCoords": "37.514173, 126.793019",
         "adminId": "adminyeowol",
-        "adminPasswordHash": "TBD (bcrypt of 'jaeho6108!' generated in M1)"
+        "adminPasswordHash": "TBD (bcrypt of '(삭제함)' generated in M1)"
       },
       "decisionsResolved": "D-01 to D-22 (Q-19, Q-20, Q-21 모두 확정)",
       "newFeaturesInV04": [

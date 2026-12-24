@@ -12,6 +12,8 @@
 
 # testing
 /coverage
+/test-results/
+/playwright-report/
 
 # next.js
 /.next/
@@ -46,3 +48,15 @@ next-env.d.ts
 
 # temporary measurement / analysis output (lighthouse JSON 등)
 /tmp/
+
+# 카카오맵 화면이 들어간 검토용 그림. 공개 저장소에 올리지 않는다
+/docs/03-analysis/site-layout-draft/*.png
+
+# 쓰지 않는 사진 두 장. 저장소에 올리지 않는다 (운영자, 2026-12-25)
+/사진/KakaoTalk_20260516_150830179_02.jpg
+/사진/KakaoTalk_20260516_150830179_03.jpg
+/public/gallery/KakaoTalk_20260516_150830179_02.jpg
+/public/gallery/KakaoTalk_20260516_150830179_03.jpg
+
+# python 임시 파일
+__pycache__/
